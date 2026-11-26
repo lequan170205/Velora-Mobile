@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react'
-import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { Text, TextInput, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { colors as fixedColors } from '../../constants/theme'
+import { createThemedStyles } from '../../hooks/useThemeColors'
 import { getCaptionSegments } from '../../lib/reels'
 
 interface HashtagCaptionInputProps {
@@ -11,7 +12,7 @@ interface HashtagCaptionInputProps {
   editable?: boolean
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   hashtag: {
     color: colors.brand.tertiary,
     fontFamily: 'Inter_500Medium',
@@ -40,7 +41,7 @@ const styles = StyleSheet.create({
   placeholder: {
     color: colors.text.tertiary,
   },
-})
+}))
 
 export function HashtagCaptionInput({
   value,
@@ -48,6 +49,8 @@ export function HashtagCaptionInput({
   placeholder = 'Write a caption...',
   editable = true,
 }: HashtagCaptionInputProps) {
+  const styles = useStyles()
+
   const segments = useMemo(() => getCaptionSegments(value), [value])
 
   return (
@@ -75,7 +78,7 @@ export function HashtagCaptionInput({
         className="flex-1"
         multiline
         scrollEnabled
-        selectionColor={colors.brand.primary}
+        selectionColor={fixedColors.brand.primary}
         textAlignVertical="top"
         value={value}
         onChangeText={onChangeText}

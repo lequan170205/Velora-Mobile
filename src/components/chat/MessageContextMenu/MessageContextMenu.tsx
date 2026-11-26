@@ -32,9 +32,10 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import { colors, radius, typography } from '../../../constants/theme'
+import { colors as fixedColors, radius, typography } from '../../../constants/theme'
 import { useAddReaction, useRemoveReaction } from '../../../hooks/useMessageActions'
 import { useReelDetail } from '../../../hooks/useReels'
+import { useThemeColors } from '../../../hooks/useThemeColors'
 import { getResolvedMediaPosterUri, getResolvedMediaUri } from '../../../lib/chatMedia'
 import { promptReport } from '../../../lib/moderation/promptReport'
 import { getPersonName } from '../../../lib/personName'
@@ -296,7 +297,8 @@ function MessageContextMenuInner({
   const { width: screenW, height: screenH } = useWindowDimensions()
   const theme = useTheme<MD3Theme>()
   const [isPickerExpanded, setIsPickerExpanded] = useState(false)
-  const tokens = getMessageContextMenuTokens(theme)
+  const colors = useThemeColors()
+  const tokens = getMessageContextMenuTokens(theme, colors)
   const slideDirection = isOwn ? 1 : -1
 
   const menuProgress = useSharedValue(0)
@@ -1015,6 +1017,8 @@ function ContextMessagePreview({
   tokens: MessageContextMenuTokens
   currentUserId: string | null
 }) {
+  const colors = useThemeColors()
+
   const replyPreview = getContextReplyPreview(message, replyTarget, currentUserId)
   const reactions = getContextReactionEntries(message)
   const hasMeasuredBubble = Boolean(previewLayout && previewLayout.bubbleHeight > 0)
@@ -1228,7 +1232,7 @@ function renderBubblePreview({
           <View
             style={[
               styles.contextDirectMediaFallback,
-              { backgroundColor: isVideo ? colors.media.surface : '#EFEFEF' },
+              { backgroundColor: isVideo ? fixedColors.media.surface : tokens.mediaPlaceholder },
             ]}
           >
             <MaterialIcons name={isVideo ? 'videocam' : 'image'} size={28} color="#A1A1AA" />
@@ -1315,7 +1319,7 @@ function ContextReelPreview({ message }: { message: Message }) {
             {hasCreatorIdentity ? (
               <Text style={styles.reelAvatarInitial}>{creatorInitial}</Text>
             ) : (
-              <MaterialIcons name="movie-filter" size={13} color={colors.text.inverse} />
+              <MaterialIcons name="movie-filter" size={13} color={fixedColors.text.inverse} />
             )}
           </View>
         )}
@@ -1676,7 +1680,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   reelAvatar: {
-    backgroundColor: colors.media.overlayBorder,
+    backgroundColor: fixedColors.media.overlayBorder,
     borderRadius: 11,
     height: 22,
     width: 22,
@@ -1690,7 +1694,7 @@ const styles = StyleSheet.create({
     width: 22,
   },
   reelAvatarInitial: {
-    color: colors.text.inverse,
+    color: fixedColors.text.inverse,
     fontFamily: typography.fonts.bodySemibold,
     fontSize: 10,
   },
@@ -1706,7 +1710,7 @@ const styles = StyleSheet.create({
     top: 0,
   },
   reelCreatorText: {
-    color: colors.text.inverse,
+    color: fixedColors.text.inverse,
     flex: 1,
     fontFamily: typography.fonts.bodySemibold,
     fontSize: 12,
@@ -1722,11 +1726,11 @@ const styles = StyleSheet.create({
     top: 0,
   },
   reelPreview: {
-    backgroundColor: colors.media.surface,
+    backgroundColor: fixedColors.media.surface,
     flex: 1,
   },
   reelPreviewFallback: {
-    backgroundColor: colors.media.surface,
+    backgroundColor: fixedColors.media.surface,
     flex: 1,
   },
   reelPreviewImage: {

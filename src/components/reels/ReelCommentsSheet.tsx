@@ -40,7 +40,8 @@ import {
   type ReelCommentPage,
 } from '../../api/reelComments.api'
 import { queryKeys } from '../../constants/queryKeys'
-import { colors, radius } from '../../constants/theme'
+import { radius } from '../../constants/theme'
+import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
 import { useAuthStore } from '../../stores/authStore'
 import { ComposerSendButton } from '../chat/ComposerSendButton'
 
@@ -99,6 +100,9 @@ function CommentList({
   onEdit,
   onDelete,
 }: CommentListProps) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const [expanded, setExpanded] = useState<string[]>([])
   const query = useInfiniteQuery({
     queryKey: commentQueryKey(viewerId, reelId, scope, parentId),
@@ -307,6 +311,8 @@ function SheetBody({ children }: { children: React.ReactNode }) {
 }
 
 function ReelDetailsHeader({ details }: { details: ReelCommentsDetails }) {
+  const styles = useStyles()
+
   return (
     <View className="pb-4 pt-1">
       <View className="flex-row items-center">
@@ -374,6 +380,9 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
     },
     ref,
   ) {
+    const colors = useThemeColors()
+    const styles = useStyles()
+
     const sheetRef = useRef<BottomSheetModal>(null)
     const scrollRef = useRef<React.ComponentRef<typeof BottomSheetScrollView>>(null)
     const inputRef = useRef<React.ComponentRef<typeof BottomSheetTextInput>>(null)
@@ -662,7 +671,7 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
   },
 )
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   avatar: { height: '100%', width: '100%' },
   background: {
     backgroundColor: colors.surface.modal,
@@ -693,4 +702,4 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   saving: { opacity: 0.5 },
-})
+}))

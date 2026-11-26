@@ -24,7 +24,9 @@ const load = (source, mocks = {}) => {
   return module.exports
 }
 
-const { colors } = load(read('src/constants/theme.ts'))
+const { colors } = load(read('src/constants/theme.ts'), {
+  './palette': require('../src/constants/palette.js'),
+})
 const { IconButton } = load(read('src/components/call/IconButton.tsx'), {
   '@expo/vector-icons': { MaterialIcons: 'MaterialIcons' },
   '../base/AppPressable': { AppPressable: 'AppPressable' },

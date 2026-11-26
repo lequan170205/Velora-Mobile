@@ -4,7 +4,8 @@ import { ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'r
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors, typography } from '../../../constants/theme'
+import { typography } from '../../../constants/theme'
+import { useThemeColors } from '../../../hooks/useThemeColors'
 import { getCreatorPreviewContentFit } from '../../../lib/reel-creator'
 import { getTrimDurationMs, formatTrimDurationLabel } from '../../../lib/reel-trim-geometry'
 import { formatDurationLabel } from '../../../lib/reels'
@@ -21,6 +22,8 @@ import type { CropGeometry } from '../../../lib/reel-crop-geometry'
 import type { ReelEditState } from '../../../types/reel-creator'
 
 export function EditorStage({ controller }: { controller: ReelCreatorController }) {
+  const colors = useThemeColors()
+
   const insets = useSafeAreaInsets()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const { commitEditState, pulseHaptic } = controller
@@ -181,7 +184,7 @@ export function EditorStage({ controller }: { controller: ReelCreatorController 
 
       <View className="mt-2 items-center">
         <View
-          className="overflow-hidden rounded-[30px] border border-[#E5D8CC] bg-reel-ink"
+          className="overflow-hidden rounded-[30px] border border-reel-border bg-media-stage"
           style={{
             width: previewWidth,
             height: previewHeight,
@@ -227,12 +230,12 @@ export function EditorStage({ controller }: { controller: ReelCreatorController 
                 }
                 controller.handleEditorProgress(progress)
               }}
-              style={{ width: '100%', height: '100%', backgroundColor: colors.reel.ink }}
+              style={{ width: '100%', height: '100%', backgroundColor: colors.media.stage }}
             />
           )}
 
           <View className="absolute inset-x-0 bottom-0 px-3 pb-3">
-            <View className="flex-row items-center justify-between rounded-full bg-white/92 px-3 py-2">
+            <View className="flex-row items-center justify-between rounded-full bg-reel-card-translucent px-3 py-2">
               <Text
                 style={{
                   color: colors.reel.ink,
@@ -251,7 +254,7 @@ export function EditorStage({ controller }: { controller: ReelCreatorController 
                   <MaterialIcons
                     name={controller.isPreviewMuted ? 'volume-off' : 'volume-up'}
                     size={18}
-                    color={colors.text.inverse}
+                    color={colors.reel.onInk}
                   />
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -274,7 +277,7 @@ export function EditorStage({ controller }: { controller: ReelCreatorController 
       </View>
 
       <View
-        className="mt-2 rounded-[24px] border border-[#E6DAD0] bg-white px-3 py-3"
+        className="mt-2 rounded-[24px] border border-reel-border bg-reel-card px-3 py-3"
         style={{ height: timelineHeight }}
       >
         <View className="flex-row items-center justify-between">

@@ -16,11 +16,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 
-import { colors } from '../../constants/theme'
+import { colors as fixedColors } from '../../constants/theme'
 import { useMissedCallCount } from '../../hooks/useCallHistory'
+import { useIsDarkTheme, useThemeColors } from '../../hooks/useThemeColors'
 
 import { RoundedPlayTileIcon } from './RoundedPlayTileIcon'
 
+import type { ThemeColors } from '../../constants/theme'
 import type { MD3Theme } from 'react-native-paper'
 
 const BAR_H = 60
@@ -114,7 +116,10 @@ const getTabBarBottomInset = (safeAreaBottom: number) =>
 export const getDockedTabBarHeight = (safeAreaBottom: number) =>
   BAR_H + getTabBarBottomInset(safeAreaBottom)
 
-function getCustomTabBarTokens(theme: MD3Theme): { light: BarTheme; dark: BarTheme } {
+function getCustomTabBarTokens(
+  theme: MD3Theme,
+  colors: ThemeColors,
+): { light: BarTheme; dark: BarTheme } {
   return {
     light: {
       overlay: colors.bg.frost,
@@ -224,7 +229,9 @@ export const CustomTabBarSurface = React.memo(function CustomTabBarSurface({
 
   const bottomInset = getTabBarBottomInset(insets.bottom)
 
-  const tokens = useMemo(() => getCustomTabBarTokens(paperTheme), [paperTheme])
+  const colors = useThemeColors()
+  const isDark = useIsDarkTheme()
+  const tokens = useMemo(() => getCustomTabBarTokens(paperTheme, colors), [colors, paperTheme])
   const missedCallCount = useMissedCallCount().data ?? 0
   const lightOverlay = tokens.light.overlay
   const darkOverlay = tokens.dark.overlay
@@ -280,7 +287,7 @@ export const CustomTabBarSurface = React.memo(function CustomTabBarSurface({
     >
       <Animated.View pointerEvents="none" style={styles.surface}>
         <Animated.View pointerEvents="none" style={[styles.layer, lightLayerStyle]}>
-          <BlurView intensity={28} style={styles.layerFill} tint="light" />
+          <BlurView intensity={28} style={styles.layerFill} tint={isDark ? 'dark' : 'light'} />
           <View style={[styles.layerFill, { backgroundColor: lightOverlay }]} />
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.layer, darkLayerStyle]}>
@@ -341,7 +348,7 @@ export default React.memo(CustomTabBar)
 const styles = StyleSheet.create({
   badge: {
     alignItems: 'center',
-    backgroundColor: colors.status.error,
+    backgroundColor: fixedColors.status.error,
     borderRadius: 9,
     height: 18,
     justifyContent: 'center',

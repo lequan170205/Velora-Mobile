@@ -10,14 +10,7 @@ import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { ActivityIndicator, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native'
 import { Pressable } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -28,8 +21,8 @@ import {
   REELS_TAB_INDEX,
 } from '../../../src/components/navigation/CustomTabBar'
 import { ReelsViewer } from '../../../src/components/reels/ReelsViewer'
-import { colors } from '../../../src/constants/theme'
 import { useReelSeriesEpisodes } from '../../../src/hooks/useReels'
+import { createThemedStyles, useThemeColors } from '../../../src/hooks/useThemeColors'
 import { useAuthStore } from '../../../src/stores/authStore'
 
 const firstParam = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value)
@@ -52,17 +45,23 @@ const formatViews = (count?: number) => {
   return String(count)
 }
 
-const EpisodeCardSkeleton = () => (
-  <View style={styles.episodeRow} accessibilityLabel="Loading episodes">
-    <View style={[styles.episodeThumbnail, styles.episodeSkeletonBlock]} />
-    <View style={styles.episodeText}>
-      <View style={[styles.episodeSkeletonLine, styles.episodeSkeletonLineWide]} />
-      <View style={[styles.episodeSkeletonLine, styles.episodeSkeletonLineShort]} />
+const EpisodeCardSkeleton = () => {
+  const styles = useStyles()
+  return (
+    <View style={styles.episodeRow} accessibilityLabel="Loading episodes">
+      <View style={[styles.episodeThumbnail, styles.episodeSkeletonBlock]} />
+      <View style={styles.episodeText}>
+        <View style={[styles.episodeSkeletonLine, styles.episodeSkeletonLineWide]} />
+        <View style={[styles.episodeSkeletonLine, styles.episodeSkeletonLineShort]} />
+      </View>
     </View>
-  </View>
-)
+  )
+}
 
 export default function ReelSeriesScreen() {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
@@ -648,7 +647,7 @@ export default function ReelSeriesScreen() {
                         </View>
                       ) : (
                         <Text
-                          className="font-sans mt-1 text-xs2 text-text-tertiary"
+                          className="font-sans mt-1 text-xs2 text-text-muted"
                           style={styles.episodeMeta}
                         >
                           {formatViews(reel.viewCount)} views
@@ -696,7 +695,7 @@ export default function ReelSeriesScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   currentEpisodeRow: {
     backgroundColor: colors.surface.accent,
     borderColor: colors.brand.primary,
@@ -811,4 +810,4 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
   },
-})
+}))

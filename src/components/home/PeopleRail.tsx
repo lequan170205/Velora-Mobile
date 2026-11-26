@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import React from 'react'
 import { ActivityIndicator, ScrollView, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { AppText } from '../base/AppText'
 import { ChatAvatar } from '../chat/ChatAvatar'
 import { SafeTouchableOpacity } from '../common/SafeTouchableOpacity'
@@ -58,6 +58,8 @@ function RailItem({
 
 /** Avatar inside a ring that turns brand-orange while the person is online. */
 function RingedAvatar({ person, isOnline }: { person: HomePerson; isOnline: boolean }) {
+  const colors = useThemeColors()
+
   return (
     <LinearGradient
       colors={
@@ -109,6 +111,8 @@ export function PeopleRail({
   pendingUserId: string | null
   people: HomePerson[]
 }) {
+  const colors = useThemeColors()
+
   return (
     <ScrollView
       horizontal

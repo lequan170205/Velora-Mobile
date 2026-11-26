@@ -143,7 +143,7 @@ export default function ResetPasswordScreen() {
           </View>
         </>
       ) : (
-        <View className="rounded-[20px] border border-border-warm bg-white px-5 py-6">
+        <View className="rounded-[20px] border border-border-warm bg-surface-card px-5 py-6">
           <View className="h-12 w-12 items-center justify-center rounded-[16px] bg-brand-soft">
             <MaterialIcons name="check-circle-outline" size={24} color={colors.brand.tertiary} />
           </View>

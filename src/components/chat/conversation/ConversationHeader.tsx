@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-import { colors } from '../../../constants/theme'
+import { useIsDarkTheme, useThemeColors } from '../../../hooks/useThemeColors'
 import { AppPressable, AppText } from '../../base'
 import { ChatAvatar } from '../ChatAvatar'
 
@@ -29,6 +29,8 @@ function CallActionButton({
   icon,
   onPress,
 }: CallActionButtonProps) {
+  const colors = useThemeColors()
+
   const scale = useSharedValue(1)
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
 
@@ -137,6 +139,9 @@ export const ConversationHeader = ({
   onLayoutHeight,
   topInset = 0,
 }: ConversationHeaderProps) => {
+  const isDark = useIsDarkTheme()
+  const colors = useThemeColors()
+
   const subtitleColor = groupTypingLabel
     ? colors.brand.text
     : !isGroup && isOnline
@@ -158,7 +163,12 @@ export const ConversationHeader = ({
       {/* Same frost recipe as the docked tab bar: a light blur with a separate
           high-opacity tint layer reads as clean glass; tinting the BlurView
           itself (or blurring harder) looks muddy. */}
-      <BlurView intensity={28} tint="light" pointerEvents="none" style={StyleSheet.absoluteFill} />
+      <BlurView
+        intensity={28}
+        tint={isDark ? 'dark' : 'light'}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
       <View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg.frost }]}

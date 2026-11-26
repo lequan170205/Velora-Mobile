@@ -10,7 +10,7 @@ import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { conversationApi } from '../../api/conversation.api'
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { useAuthStore } from '../../stores/authStore'
 
 import type { MessageReactionDetail } from '../../types/conversation.types'
@@ -49,6 +49,8 @@ export function ReactionDetailsSheet({
   reactionSignature,
   onDismiss,
 }: ReactionDetailsSheetProps) {
+  const colors = useThemeColors()
+
   const insets = useSafeAreaInsets()
   const currentUserId = useAuthStore((state) => state.user?.id)
   const [selectedFilter, setSelectedFilter] = useState(ALL_FILTER)

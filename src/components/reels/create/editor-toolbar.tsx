@@ -3,7 +3,8 @@ import React from 'react'
 import { Text, View } from 'react-native'
 import { Pressable } from 'react-native-gesture-handler'
 
-import { colors, typography } from '../../../constants/theme'
+import { typography } from '../../../constants/theme'
+import { useThemeColors } from '../../../hooks/useThemeColors'
 
 import type { MaterialIconName } from '../../../types/reel-creator'
 
@@ -15,6 +16,8 @@ type EditorToolbarActionProps = {
 }
 
 function EditorToolbarAction({ active = false, icon, label, onPress }: EditorToolbarActionProps) {
+  const colors = useThemeColors()
+
   return (
     <Pressable
       accessibilityLabel={label}
@@ -35,15 +38,11 @@ function EditorToolbarAction({ active = false, icon, label, onPress }: EditorToo
       ]}
     >
       <View className="flex-row items-center">
-        <MaterialIcons
-          name={icon}
-          size={17}
-          color={active ? colors.text.inverse : colors.reel.ink}
-        />
+        <MaterialIcons name={icon} size={17} color={active ? colors.reel.onInk : colors.reel.ink} />
         <Text
           className="font-sans ml-1.5 text-xs2"
           style={{
-            color: active ? colors.text.inverse : colors.reel.ink,
+            color: active ? colors.reel.onInk : colors.reel.ink,
             fontFamily: typography.fonts.bodyBold,
           }}
         >
@@ -66,7 +65,7 @@ export function EditorToolbar({
   onTrim: () => void
 }) {
   return (
-    <View className="mt-3 flex-row gap-2 rounded-[22px] border border-[#E6DAD0] bg-white p-2">
+    <View className="mt-3 flex-row gap-2 rounded-[22px] border border-reel-border bg-reel-card p-2">
       <EditorToolbarAction active={isTrimActive} icon="content-cut" label="Trim" onPress={onTrim} />
       <EditorToolbarAction
         active={isCropActive}

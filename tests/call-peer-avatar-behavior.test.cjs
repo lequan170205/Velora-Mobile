@@ -17,7 +17,9 @@ const load = (source, mocks = {}) => {
   return moduleUnderTest.exports
 }
 
-const { colors } = load(read('src/constants/theme.ts'))
+const { colors } = load(read('src/constants/theme.ts'), {
+  './palette': require('../src/constants/palette.js'),
+})
 const { PeerAvatar } = load(read('src/components/call/PeerAvatar.tsx'), {
   'react-native': { Image: 'Image', View: 'View' },
   '../../constants/theme': { colors },

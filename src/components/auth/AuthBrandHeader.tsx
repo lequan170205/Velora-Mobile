@@ -28,8 +28,8 @@ export function AuthBrandHeader({ compact = false }: AuthBrandHeaderProps) {
       <View
         className={
           compact
-            ? 'h-[76px] w-[76px] items-center justify-center rounded-[24px] border border-border-warm-soft bg-white'
-            : 'h-[116px] w-[116px] items-center justify-center rounded-[30px] border border-border-warm-soft bg-white'
+            ? 'h-[76px] w-[76px] items-center justify-center rounded-[24px] border border-border-warm-soft bg-surface-card'
+            : 'h-[116px] w-[116px] items-center justify-center rounded-[30px] border border-border-warm-soft bg-surface-card'
         }
         style={shadows.sm}
       >

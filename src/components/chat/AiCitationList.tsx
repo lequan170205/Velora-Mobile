@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router'
 import React, { useCallback } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { queueReelInitialSeek } from '../../lib/reelPlaybackCoordinator'
 
 import type { AiRagCitation } from '../../types/conversation.types'
@@ -41,6 +41,8 @@ const formatTimestamp = (seconds?: number) => {
 }
 
 export function AiCitationList({ citations, conversationId }: AiCitationListProps) {
+  const colors = useThemeColors()
+
   const router = useRouter()
 
   const openCitation = useCallback(

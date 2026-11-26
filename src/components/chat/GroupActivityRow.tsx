@@ -2,15 +2,18 @@ import { MaterialIcons } from '@expo/vector-icons'
 import React from 'react'
 import { Text, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 
+import type { ThemeColors } from '../../constants/theme'
 import type { GroupActivityPresentation, GroupActivityTone } from '../../lib/groupActivity'
 
-const TONES: Record<GroupActivityTone, { background: string; icon: string }> = {
+const getTones = (
+  colors: ThemeColors,
+): Record<GroupActivityTone, { background: string; icon: string }> => ({
   accent: { background: colors.brand.soft, icon: colors.brand.primary },
   muted: { background: colors.surface.muted, icon: colors.text.secondary },
   danger: { background: colors.surface.error, icon: colors.status.error },
-}
+})
 
 /** A centred chip for something that happened to the group. */
 export function GroupActivityRow({
@@ -21,7 +24,8 @@ export function GroupActivityRow({
   activity: GroupActivityPresentation | null
   fallbackText: string
 }) {
-  const tone = TONES[activity?.tone ?? 'muted']
+  const colors = useThemeColors()
+  const tone = getTones(colors)[activity?.tone ?? 'muted']
 
   return (
     <View className="items-center px-8 py-1.5">

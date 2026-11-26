@@ -6,10 +6,10 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet'
 import React, { useCallback } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors } from '../../constants/theme'
+import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
 
 import type { ReelCaptionLanguage, ReelPlaybackSpeed } from '../../lib/reelPlaybackPreferences'
 
@@ -52,6 +52,9 @@ export function ReelPlaybackOptionsSheet({
   onClose,
   onReport,
 }: ReelPlaybackOptionsSheetProps) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const insets = useSafeAreaInsets()
 
   const renderBackdrop = useCallback(
@@ -141,7 +144,7 @@ export function ReelPlaybackOptionsSheet({
                 <Text className="font-medium mb-2 text-sm2 text-text-secondary">
                   Caption language
                 </Text>
-                <View className="flex-row rounded-full bg-white p-1">
+                <View className="flex-row rounded-full bg-surface-card p-1">
                   {CAPTION_LANGUAGE_OPTIONS.map((option) => {
                     const selected = captionLanguage === option.value
                     const translating = selected && captionLanguageStatus === 'loading'
@@ -223,7 +226,7 @@ export function ReelPlaybackOptionsSheet({
             className="flex-row items-center rounded-[24px] bg-surface-muted p-4"
             onPress={handleClearDisplay}
           >
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-white">
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-card">
               <MaterialIcons name="visibility-off" size={20} color={colors.text.primary} />
             </View>
             <View className="ml-3 flex-1 pr-3">
@@ -246,7 +249,7 @@ export function ReelPlaybackOptionsSheet({
                 onReport()
               }}
             >
-              <View className="h-10 w-10 items-center justify-center rounded-full bg-white">
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-card">
                 <MaterialIcons name="flag" size={20} color={colors.status.error} />
               </View>
               <View className="ml-3 flex-1 pr-3">
@@ -298,7 +301,7 @@ export function ReelPlaybackOptionsSheet({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   handleIndicator: {
     backgroundColor: colors.border.strong,
     width: 56,
@@ -308,4 +311,4 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
   },
-})
+}))

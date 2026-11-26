@@ -267,7 +267,7 @@ export function CropEditor({
 
   return (
     <Animated.View
-      className="flex-1 bg-reel-ink"
+      className="flex-1 bg-media-stage"
       entering={FadeIn.duration(160)}
       style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 8) }}
     >

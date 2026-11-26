@@ -65,7 +65,11 @@ export function OtpCodeInput({
                 key={index}
                 className={cn(
                   'h-14 flex-1 items-center justify-center rounded-[16px]',
-                  hasError ? 'bg-surface-error' : isActive ? 'bg-surface-cream-focus' : 'bg-white',
+                  hasError
+                    ? 'bg-surface-error'
+                    : isActive
+                      ? 'bg-surface-cream-focus'
+                      : 'bg-surface-card',
                 )}
               >
                 <Text className="font-heading text-[24px] leading-[28px] text-text-primary">
@@ -77,7 +81,6 @@ export function OtpCodeInput({
         </View>
 
         <TextInput
-          keyboardAppearance="light"
           ref={resolvedInputRef}
           value={normalizedValue}
           onChangeText={handleChangeText}

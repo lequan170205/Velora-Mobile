@@ -3,7 +3,8 @@ import { Image } from 'expo-image'
 import React, { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 
-import { colors, typography } from '../../constants/theme'
+import { typography } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { isRemoteMediaUri } from '../../lib/chatMedia'
 
 type ChatMediaKind = 'image' | 'video'
@@ -20,19 +21,9 @@ interface ChatMediaFrameProps {
   children?: ReactNode
 }
 
-const FRAME_BACKGROUND: Record<ChatMediaKind, string> = {
-  image: '#EFEFEF',
-  video: colors.media.surface,
-}
-
 const PLACEHOLDER_ICON_COLOR: Record<ChatMediaKind, string> = {
   image: '#A1A1AA',
   video: '#D4D4D8',
-}
-
-const PLACEHOLDER_TEXT_COLOR: Record<ChatMediaKind, string> = {
-  image: '#52525B',
-  video: '#F4F4F5',
 }
 
 const PLACEHOLDER_ICON_NAME: Record<ChatMediaKind, 'image' | 'videocam'> = {
@@ -65,11 +56,17 @@ export function ChatMediaFrame({
     setHasLoadError(false)
   }, [showPlaceholder, uri])
 
+  const colors = useThemeColors()
+  // A video frame stays dark in both themes; an image placeholder follows the theme.
+  const isVideo = kind === 'video'
+  const frameBackground = isVideo ? colors.media.surface : colors.surface.placeholder
+  const placeholderTextColor = isVideo ? '#F4F4F5' : colors.text.placeholder
+
   const shouldShowPlaceholder = showPlaceholder || !resolvedUri || hasLoadError
   const cachePolicy = isRemoteMediaUri(resolvedUri) ? 'memory-disk' : 'memory'
 
   return (
-    <View style={[styles.frame, { backgroundColor: FRAME_BACKGROUND[kind] }, style]}>
+    <View style={[styles.frame, { backgroundColor: frameBackground }, style]}>
       {shouldShowPlaceholder ? (
         <View style={styles.placeholder}>
           <MaterialIcons
@@ -78,7 +75,7 @@ export function ChatMediaFrame({
             size={28}
           />
           {placeholderLabel ? (
-            <Text style={[styles.placeholderLabel, { color: PLACEHOLDER_TEXT_COLOR[kind] }]}>
+            <Text style={[styles.placeholderLabel, { color: placeholderTextColor }]}>
               {placeholderLabel}
             </Text>
           ) : null}

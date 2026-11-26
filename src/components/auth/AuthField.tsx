@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons'
 import React, { useState } from 'react'
 import { Text, TextInput, TouchableOpacity, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { cn } from '../../lib/cn'
 
 import type { ComponentPropsWithoutRef } from 'react'
@@ -42,6 +42,8 @@ export const AuthField = React.forwardRef<NativeTextInput, AuthFieldProps>(funct
   },
   ref,
 ) {
+  const colors = useThemeColors()
+
   const [isFocused, setIsFocused] = useState(false)
 
   return (
@@ -52,7 +54,7 @@ export const AuthField = React.forwardRef<NativeTextInput, AuthFieldProps>(funct
           'h-14 flex-row items-center rounded-[20px] border px-4',
           isFocused
             ? 'border-border-warm bg-surface-cream-focus'
-            : 'border-border-warm-soft bg-white',
+            : 'border-border-warm-soft bg-surface-card',
         )}
       >
         {icon ? (
@@ -63,7 +65,6 @@ export const AuthField = React.forwardRef<NativeTextInput, AuthFieldProps>(funct
         {/* Size only: a lineHeight (text-md etc.) on a single-line iOS input draws typed
             text lower than the placeholder, so the field looks like it sinks. */}
         <TextInput
-          keyboardAppearance="light"
           ref={ref}
           className="ml-3 flex-1 text-[16px] font-sans text-text-primary"
           placeholderTextColor={colors.text.tertiary}

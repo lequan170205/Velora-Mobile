@@ -32,7 +32,9 @@ function TagChip({
     >
       <AppText
         className={
-          active ? 'text-sm2 font-semibold text-white' : 'font-medium text-sm2 text-text-primary'
+          active
+            ? 'text-sm2 font-semibold text-bg-primary'
+            : 'font-medium text-sm2 text-text-primary'
         }
         numberOfLines={1}
       >

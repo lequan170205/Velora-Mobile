@@ -16,7 +16,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -31,7 +30,7 @@ import {
   ReelThumbnailGridSkeleton,
   ReelThumbnailTile,
 } from '../../src/components/reels/ReelThumbnailGrid'
-import { colors } from '../../src/constants/theme'
+import { colors as fixedColors } from '../../src/constants/theme'
 import { usePublicProfile } from '../../src/hooks/useContacts'
 import { useConversationNavigation } from '../../src/hooks/useConversationNavigation'
 import { getConversationsQueryOptions } from '../../src/hooks/useConversations'
@@ -43,6 +42,7 @@ import {
 import { useFriends, useFriendshipStatus } from '../../src/hooks/useFriends'
 import { useManualRefresh } from '../../src/hooks/useManualRefresh'
 import { useReelsFeed } from '../../src/hooks/useReels'
+import { createThemedStyles, useThemeColors } from '../../src/hooks/useThemeColors'
 import { cn } from '../../src/lib/cn'
 import { promptReport } from '../../src/lib/moderation/promptReport'
 import { getInitials } from '../../src/lib/profile'
@@ -97,11 +97,13 @@ function ActionButton({
   onPress: () => void
   variant: ActionVariant
 }) {
+  const colors = useThemeColors()
+
   const spinnerColor =
     variant === 'primary'
       ? '#FFFFFF'
       : variant === 'danger'
-        ? '#E5483B'
+        ? colors.status.danger
         : variant === 'muted'
           ? colors.reel.muted
           : colors.text.primary
@@ -115,7 +117,7 @@ function ActionButton({
           : variant === 'secondary'
             ? 'border border-border-light bg-surface-card'
             : variant === 'danger'
-              ? 'border border-[#FFD9D5] bg-[#FFF2F0]'
+              ? 'border border-border-error bg-surface-error'
               : 'bg-surface-muted',
       )}
       onPress={onPress}
@@ -131,7 +133,7 @@ function ActionButton({
             variant === 'primary'
               ? 'text-white'
               : variant === 'danger'
-                ? 'text-[#E5483B]'
+                ? 'text-status-danger'
                 : variant === 'muted'
                   ? 'text-text-secondary'
                   : 'text-text-primary',
@@ -148,7 +150,7 @@ function EmptyReelsState() {
   return (
     <View className="items-center px-5 pb-2 pt-7">
       <View className="h-12 w-12 items-center justify-center rounded-[18px] border border-brand-soft bg-surface-accent">
-        <MaterialIcons name="play-circle-outline" size={24} color={colors.brand.tertiary} />
+        <MaterialIcons name="play-circle-outline" size={24} color={fixedColors.brand.tertiary} />
       </View>
       <AppText className="mt-4 text-center font-heading text-lg text-text-primary">
         No public reels yet
@@ -165,6 +167,8 @@ function ReelsLoadingGrid({ tileSize, tileHeight }: { tileSize: number; tileHeig
 }
 
 function FriendHighlight({ friend, onPress }: { friend: FriendSummary; onPress: () => void }) {
+  const colors = useThemeColors()
+
   return (
     <SafeTouchableOpacity
       className="mr-[14px] items-center"
@@ -216,6 +220,9 @@ function FriendSkeleton() {
 }
 
 export default function PublicProfileScreen() {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const router = useRouter()
   const queryClient = useQueryClient()
   const insets = useSafeAreaInsets()
@@ -631,9 +638,9 @@ export default function PublicProfileScreen() {
                 )}
 
                 {actionErrorMessage ? (
-                  <View className="mt-3 flex-row rounded-[22px] border border-[#FFD9D5] bg-[#FFF5F3] px-4 py-3">
-                    <MaterialIcons name="error-outline" size={18} color="#E5483B" />
-                    <Text className="font-sans ml-2 flex-1 text-sm2 leading-5 text-[#B2453C]">
+                  <View className="mt-3 flex-row rounded-[22px] border border-border-error bg-surface-error px-4 py-3">
+                    <MaterialIcons name="error-outline" size={18} color={colors.status.danger} />
+                    <Text className="font-sans ml-2 flex-1 text-sm2 leading-5 text-status-danger-text">
                       {actionErrorMessage}
                     </Text>
                   </View>
@@ -797,7 +804,7 @@ export default function PublicProfileScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   handleIndicator: {
     backgroundColor: colors.border.strong,
     borderRadius: 9999,
@@ -814,4 +821,4 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 24,
   },
-})
+}))

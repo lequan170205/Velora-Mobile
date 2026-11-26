@@ -26,7 +26,7 @@ import { SearchResultTabs } from '../../src/components/search/SearchResultTabs'
 import { SearchTagChips } from '../../src/components/search/SearchTagChips'
 import { SearchTagRow } from '../../src/components/search/SearchTagRow'
 import { VeloraAiButton } from '../../src/components/search/VeloraAiButton'
-import { colors } from '../../src/constants/theme'
+import { colors as fixedColors } from '../../src/constants/theme'
 import { useBotChat } from '../../src/hooks/useBotChat'
 import { useConversationNavigation } from '../../src/hooks/useConversationNavigation'
 import { useFriendshipStatus } from '../../src/hooks/useFriends'
@@ -35,6 +35,7 @@ import { useRecommendedUsers } from '../../src/hooks/useRecommendedUsers'
 import { useRecommendedReelsFeed } from '../../src/hooks/useReels'
 import { useSearchTags } from '../../src/hooks/useSearchTags'
 import { useTagReelsFeed } from '../../src/hooks/useTagReelsFeed'
+import { useThemeColors } from '../../src/hooks/useThemeColors'
 import { flattenRecommendedReelPages } from '../../src/lib/recommendationFeed'
 import { deriveTagsFromReels } from '../../src/lib/searchTags'
 import { useNetworkStatus } from '../../src/providers/NetworkProvider'
@@ -126,6 +127,8 @@ function SearchTopBar({
   onFocus: () => void
   query: string
 }) {
+  const colors = useThemeColors()
+
   return (
     <View className="flex-row items-center gap-2 px-4 pb-3 pt-2">
       {isSearching ? (
@@ -206,7 +209,7 @@ function SearchMessageState({
   return (
     <View className="mx-5 mt-5 items-center rounded-[24px] border border-brand-soft bg-surface-accent px-6 py-9">
       <View className="h-12 w-12 items-center justify-center rounded-[18px] border border-brand-soft bg-bg-primary">
-        <MaterialIcons name={icon} size={22} color={colors.brand.tertiary} />
+        <MaterialIcons name={icon} size={22} color={fixedColors.brand.tertiary} />
       </View>
       <AppText className="mt-4 text-center font-heading text-lg text-text-primary" selectable>
         {title}
@@ -593,7 +596,7 @@ function BrowseReelsFeed({
       ListFooterComponent={
         isFetchingNextPage ? (
           <View className="items-center py-4">
-            <ActivityIndicator color={colors.brand.tertiary} size="small" />
+            <ActivityIndicator color={fixedColors.brand.tertiary} size="small" />
           </View>
         ) : null
       }
@@ -873,7 +876,7 @@ function SearchResultsPanel({
 
       {isFetching ? (
         <View className="flex-row items-center justify-center gap-2 px-4 pb-2 pt-4">
-          <ActivityIndicator color={colors.brand.tertiary} size="small" />
+          <ActivityIndicator color={fixedColors.brand.tertiary} size="small" />
           <AppText className="font-sans text-sm2 text-text-muted">Updating results…</AppText>
         </View>
       ) : null}

@@ -3,7 +3,8 @@ import React from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated'
 
-import { colors } from '../../constants/theme'
+import { colors as fixedColors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { cn } from '../../lib/cn'
 import { AppPressable } from '../base/AppPressable'
 import { AppText } from '../base/AppText'
@@ -25,6 +26,8 @@ interface Action {
 }
 
 function ActionButton({ action, tone }: { action: Action; tone: 'primary' | 'secondary' }) {
+  const colors = useThemeColors()
+
   const isPrimary = tone === 'primary'
 
   return (
@@ -97,7 +100,7 @@ function PersonRow({
         accessibilityState={{ busy: isPending }}
       >
         {isPending ? (
-          <ActivityIndicator color={colors.brand.primary} size="small" />
+          <ActivityIndicator color={fixedColors.brand.primary} size="small" />
         ) : (
           <AppText className="text-base2 font-semibold text-brand-text">{actionLabel}</AppText>
         )}
@@ -215,7 +218,7 @@ export function InboxEmptyState({
       <Animated.View entering={entering(150)} className="gap-2.5 px-6 pt-5">
         {primary ? <ActionButton action={primary} tone="primary" /> : null}
         {secondary ? <ActionButton action={secondary} tone="secondary" /> : null}
-        {variant === 'loading' ? <ActivityIndicator color={colors.brand.primary} /> : null}
+        {variant === 'loading' ? <ActivityIndicator color={fixedColors.brand.primary} /> : null}
         {secondary && secondary !== bot ? (
           <AppPressable
             className="h-11 items-center justify-center"

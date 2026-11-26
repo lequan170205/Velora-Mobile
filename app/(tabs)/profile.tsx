@@ -26,7 +26,7 @@ import {
   ReelThumbnailTile,
 } from '../../src/components/reels/ReelThumbnailGrid'
 import { ReelSeriesPickerSheet } from '../../src/components/reels/series/ReelSeriesPickerSheet'
-import { colors } from '../../src/constants/theme'
+import { colors as fixedColors } from '../../src/constants/theme'
 import { useFriends } from '../../src/hooks/useFriends'
 import { useManualRefresh } from '../../src/hooks/useManualRefresh'
 import { useUpdateAvatar } from '../../src/hooks/useProfile'
@@ -36,6 +36,7 @@ import {
   useOwnedReelSeries,
   useReelsFeed,
 } from '../../src/hooks/useReels'
+import { useThemeColors } from '../../src/hooks/useThemeColors'
 import { getDisplayName, getInitials, getProfileHandle } from '../../src/lib/profile'
 import { stashReelRouteContext } from '../../src/lib/reelRouteContextStore'
 import { useAuthStore } from '../../src/stores/authStore'
@@ -118,7 +119,7 @@ function EmptyReelsState({
         <MaterialIcons
           name={isPrivate ? 'lock-outline' : 'grid-on'}
           size={24}
-          color={colors.brand.tertiary}
+          color={fixedColors.brand.tertiary}
         />
       </View>
       <AppText className="mt-4 text-center font-heading text-lg text-text-primary">
@@ -146,7 +147,7 @@ function EmptySeriesState({ onCreate }: { onCreate: () => void }) {
   return (
     <View className="items-center px-5 pb-2 pt-7">
       <View className="h-12 w-12 items-center justify-center rounded-[18px] border border-brand-soft bg-surface-accent">
-        <MaterialIcons name="video-library" size={24} color={colors.brand.tertiary} />
+        <MaterialIcons name="video-library" size={24} color={fixedColors.brand.tertiary} />
       </View>
       <AppText className="mt-4 text-center font-heading text-lg text-text-primary">
         No series yet
@@ -178,7 +179,7 @@ function SeriesLoadingList({ cardWidth, cardHeight }: { cardWidth: number; cardH
       {Array.from({ length: 4 }).map((_, index) => (
         <View
           key={`series-skeleton-${index}`}
-          className="overflow-hidden border border-[#EDE7E1] bg-white"
+          className="overflow-hidden border border-reel-hairline bg-surface-card"
           style={{
             width: cardWidth,
             height: cardHeight,
@@ -206,6 +207,8 @@ function SeriesHighlight({
   cardHeight: number
   onPress: () => void
 }) {
+  const colors = useThemeColors()
+
   const cover = series.coverThumbnailUrl
   const episodeCount = series.episodeCount
   const thumbnailHeight = Math.round(cardWidth * 1.05)
@@ -227,7 +230,7 @@ function SeriesHighlight({
         width: cardWidth,
         height: cardHeight,
         backgroundColor: colors.bg.primary,
-        borderColor: '#EDE7E1',
+        borderColor: colors.reel.hairline,
         borderWidth: 1,
       }}
       activeOpacity={0.85}
@@ -280,6 +283,8 @@ function SeriesHighlight({
 }
 
 export default function ProfileScreen() {
+  const colors = useThemeColors()
+
   const router = useRouter()
   const queryClient = useQueryClient()
   const { width: windowWidth } = useWindowDimensions()
@@ -711,8 +716,8 @@ export default function ProfileScreen() {
                       }}
                       collapsable={false}
                       style={({ pressed }) => ({
-                        backgroundColor: isActive ? '#FFF4EC' : colors.surface.muted,
-                        borderColor: isActive ? '#FFF0E4' : colors.border.light,
+                        backgroundColor: isActive ? colors.surface.accent : colors.surface.muted,
+                        borderColor: isActive ? colors.brand.soft : colors.border.light,
                         borderWidth: 1,
                         opacity: pressed ? 0.76 : 1,
                       })}
@@ -723,7 +728,7 @@ export default function ProfileScreen() {
                       <MaterialIcons
                         name={tab.icon}
                         size={18}
-                        color={isActive ? colors.brand.tertiary : '#6F6861'}
+                        color={isActive ? colors.brand.tertiary : colors.text.warm}
                       />
                       <AppText
                         className="ml-2 text-sm2 font-semibold"

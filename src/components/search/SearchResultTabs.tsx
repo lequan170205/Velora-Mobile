@@ -1,7 +1,7 @@
 import React from 'react'
 import { View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { AppPressable, AppText } from '../base'
 
 export type SearchTabKey = 'all' | 'contacts' | 'reels' | 'tags'
@@ -21,6 +21,8 @@ export function SearchResultTabs({
   onChange: (tab: SearchTabKey) => void
   selected: SearchTabKey
 }) {
+  const colors = useThemeColors()
+
   return (
     <View className="flex-row border-b border-border-light" accessibilityRole="tablist">
       {TABS.map((tab) => {

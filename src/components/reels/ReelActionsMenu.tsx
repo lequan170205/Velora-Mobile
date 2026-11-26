@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons'
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { AnimatedActionSheet } from '../common/AnimatedActionSheet'
 
 interface ReelActionsMenuProps {
@@ -13,6 +13,8 @@ interface ReelActionsMenuProps {
 }
 
 export function ReelActionsMenu({ visible, onEdit, onDelete, onClose }: ReelActionsMenuProps) {
+  const colors = useThemeColors()
+
   return (
     <AnimatedActionSheet
       visible={visible}
@@ -52,7 +54,7 @@ export function ReelActionsMenu({ visible, onEdit, onDelete, onClose }: ReelActi
                 disabled={isClosing}
                 onPress={() => close(onEdit)}
               >
-                <View className="h-12 w-12 items-center justify-center rounded-full bg-white">
+                <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-card">
                   <MaterialIcons name="edit" size={20} color={colors.text.primary} />
                 </View>
                 <View className="ml-3 flex-1">
@@ -71,7 +73,7 @@ export function ReelActionsMenu({ visible, onEdit, onDelete, onClose }: ReelActi
                 disabled={isClosing}
                 onPress={() => close(onDelete)}
               >
-                <View className="h-12 w-12 items-center justify-center rounded-full bg-[#FFF1EE]">
+                <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-error">
                   <MaterialIcons name="delete-outline" size={20} color={colors.status.error} />
                 </View>
                 <View className="ml-3 flex-1">

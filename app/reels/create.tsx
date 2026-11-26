@@ -7,9 +7,11 @@ import { EditorStage } from '@/components/reels/create/editor-stage'
 import { PublishStage } from '@/components/reels/create/publish-stage'
 import { ImportOverlay } from '@/components/reels/create/shared-ui'
 import { useReelCreator } from '@/hooks/useReelCreator'
+import { useIsDarkTheme } from '@/hooks/useThemeColors'
 
 export default function CreateReelScreen() {
   const controller = useReelCreator()
+  const isDark = useIsDarkTheme()
   const activeStage =
     controller.stage === 'edit' && controller.selectedAsset ? (
       <EditorStage controller={controller} />
@@ -21,7 +23,7 @@ export default function CreateReelScreen() {
 
   return (
     <View className="flex-1 bg-reel-canvas">
-      <StatusBar style={controller.stage === 'capture' ? 'light' : 'dark'} />
+      <StatusBar style={controller.stage === 'capture' || isDark ? 'light' : 'dark'} />
       <View className="flex-1">
         {activeStage}
         <ImportOverlay importState={controller.importState} />

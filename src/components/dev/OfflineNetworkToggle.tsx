@@ -2,12 +2,14 @@ import { MaterialIcons } from '@expo/vector-icons'
 import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { useNetworkStatus } from '../../providers/NetworkProvider'
 
 const shouldShowOfflineToggle = __DEV__ || process.env.EXPO_PUBLIC_ENABLE_OFFLINE_TOGGLE === 'true'
 
 export function OfflineNetworkToggle() {
+  const colors = useThemeColors()
+
   const { isForceOffline, isNetworkResolved, isOnline, networkState, setForceOffline } =
     useNetworkStatus()
 
@@ -36,8 +38,8 @@ export function OfflineNetworkToggle() {
       <View
         className={
           isForceOffline
-            ? 'h-12 w-12 items-center justify-center rounded-full bg-[#FFF1EE]'
-            : 'h-12 w-12 items-center justify-center rounded-full bg-white'
+            ? 'h-12 w-12 items-center justify-center rounded-full bg-surface-error'
+            : 'h-12 w-12 items-center justify-center rounded-full bg-surface-card'
         }
       >
         <MaterialIcons

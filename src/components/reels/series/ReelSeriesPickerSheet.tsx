@@ -7,11 +7,11 @@ import {
 } from '@gorhom/bottom-sheet'
 import { Image } from 'expo-image'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors } from '../../../constants/theme'
 import { useOwnedReelSeries } from '../../../hooks/useReels'
+import { createThemedStyles, useThemeColors } from '../../../hooks/useThemeColors'
 
 import type {
   CreateReelSeriesPayload,
@@ -57,6 +57,9 @@ export function ReelSeriesPickerSheet({
   onSelect,
   onCreate,
 }: ReelSeriesPickerSheetProps) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const insets = useSafeAreaInsets()
   const [mode, setMode] = useState<'list' | 'create'>(initialMode)
   const [newTitle, setNewTitle] = useState('')
@@ -264,7 +267,7 @@ export function ReelSeriesPickerSheet({
                   className={
                     newTitle.trim() && !isSubmitting
                       ? 'font-semibold text-white'
-                      : 'font-semibold text-text-tertiary'
+                      : 'font-semibold text-text-muted'
                   }
                 >
                   Create series
@@ -281,7 +284,7 @@ export function ReelSeriesPickerSheet({
               disabled={isSubmitting}
               onPress={() => setMode('create')}
             >
-              <View className="h-11 w-11 items-center justify-center rounded-[16px] bg-white">
+              <View className="h-11 w-11 items-center justify-center rounded-[16px] bg-surface-card">
                 <MaterialIcons name="add" size={22} color={colors.brand.primary} />
               </View>
               <View className="ml-3 flex-1">
@@ -302,7 +305,7 @@ export function ReelSeriesPickerSheet({
                 disabled={isSubmitting}
                 onPress={() => void closeAfter(() => onSelect(null))}
               >
-                <View className="h-11 w-11 items-center justify-center rounded-[16px] bg-white">
+                <View className="h-11 w-11 items-center justify-center rounded-[16px] bg-surface-card">
                   <MaterialIcons
                     name="remove-circle-outline"
                     size={21}
@@ -371,7 +374,7 @@ export function ReelSeriesPickerSheet({
                       disabled={isSubmitting}
                       onPress={() => void closeAfter(() => onSelect(item))}
                     >
-                      <View className="h-14 w-11 overflow-hidden rounded-[14px] bg-white">
+                      <View className="h-14 w-11 overflow-hidden rounded-[14px] bg-surface-card">
                         {cover ? (
                           <Image
                             source={{ uri: cover }}
@@ -430,7 +433,7 @@ export function ReelSeriesPickerSheet({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   handleIndicator: {
     backgroundColor: colors.border.strong,
     width: 56,
@@ -440,4 +443,4 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
   },
-})
+}))

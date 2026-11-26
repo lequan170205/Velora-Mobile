@@ -5,9 +5,11 @@ import { View } from 'react-native'
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { AppPressable } from '../base/AppPressable'
 import { AppText } from '../base/AppText'
+
+import type { ThemeColors } from '../../constants/theme'
 
 interface CallFeedbackNoticeProps {
   visible: boolean
@@ -21,7 +23,7 @@ const TRANSIENT_OUTCOMES = new Set([
   'The call was rejected',
 ])
 
-const getCallFeedbackPresentation = (message: string) => {
+const getCallFeedbackPresentation = (message: string, colors: ThemeColors) => {
   if (message === 'No one answered') {
     return {
       iconName: 'phone-missed' as const,
@@ -54,6 +56,8 @@ const getCallFeedbackPresentation = (message: string) => {
 }
 
 export function CallFeedbackNotice({ visible, message, onDismiss }: CallFeedbackNoticeProps) {
+  const colors = useThemeColors()
+
   const pathname = usePathname()
   const insets = useSafeAreaInsets()
   const isTransientOutcome = Boolean(message && TRANSIENT_OUTCOMES.has(message))
@@ -67,7 +71,7 @@ export function CallFeedbackNotice({ visible, message, onDismiss }: CallFeedback
 
   if (!visible || !message) return null
 
-  const presentation = getCallFeedbackPresentation(message)
+  const presentation = getCallFeedbackPresentation(message, colors)
   // Over the near-black call surface the notice must speak the dark call
   // world; everywhere else it stays on the light product canvas.
   const isCallSurface = pathname.startsWith('/call/')
@@ -87,7 +91,7 @@ export function CallFeedbackNotice({ visible, message, onDismiss }: CallFeedback
           marginBottom: Math.max(insets.bottom, 12) + bottomClearance,
           backgroundColor: noticeBackground,
           borderColor: noticeBorder,
-          shadowColor: colors.text.primary,
+          shadowColor: '#161616',
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.14,
           shadowRadius: 20,

@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     top: 0,
   },
   playbackTrack: {
-    backgroundColor: colors.bg.primary,
+    backgroundColor: colors.text.inverse,
     borderRadius: 999,
     height: '100%',
     left: 0,
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     top: 0,
   },
   thumb: {
-    backgroundColor: colors.bg.primary,
+    backgroundColor: colors.text.inverse,
     borderRadius: 999,
     height: 12,
     marginLeft: -6,

@@ -59,7 +59,7 @@ export function InboxFilterChips({
                 )}
               >
                 <AppText
-                  className={cn('text-xs2 font-bold', isActive ? 'text-brand-text' : 'text-white')}
+                  className={cn('text-xs2 font-bold', isActive ? 'text-brand-ink' : 'text-white')}
                 >
                   {count > 99 ? '99+' : count}
                 </AppText>

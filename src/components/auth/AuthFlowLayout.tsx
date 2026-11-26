@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { cn } from '../../lib/cn'
 import { ShortFormScreen } from '../base/ShortFormScreen'
 
@@ -46,6 +46,8 @@ export function AuthFlowLayout({
   footer,
   scrollViewProps,
 }: AuthFlowLayoutProps) {
+  const colors = useThemeColors()
+
   const insets = useSafeAreaInsets()
   const { contentContainerStyle, ...restScrollViewProps } = scrollViewProps ?? {}
   const progressItems = Array.from({ length: Math.max(progressTotal, 1) })
@@ -73,7 +75,7 @@ export function AuthFlowLayout({
             <View className="flex-row items-center justify-between">
               <TouchableOpacity
                 onPress={onBack}
-                className="h-11 w-11 items-center justify-center rounded-[16px] border border-border-warm-soft bg-white"
+                className="h-11 w-11 items-center justify-center rounded-[16px] border border-border-warm-soft bg-surface-card"
                 activeOpacity={0.8}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"

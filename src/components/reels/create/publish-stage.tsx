@@ -15,7 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
 import { MAX_CAPTION_LENGTH } from '../../../constants/reel-creator'
-import { colors, typography } from '../../../constants/theme'
+import { typography } from '../../../constants/theme'
+import { useThemeColors } from '../../../hooks/useThemeColors'
 import { getCreatorPreviewContentFit } from '../../../lib/reel-creator'
 import { formatTrimDurationLabel, getTrimDurationMs } from '../../../lib/reel-trim-geometry'
 import { ReelSeriesPickerSheet } from '../series/ReelSeriesPickerSheet'
@@ -37,6 +38,8 @@ const visibilityOptions: {
 ]
 
 export function PublishStage({ controller }: { controller: ReelCreatorController }) {
+  const colors = useThemeColors()
+
   const insets = useSafeAreaInsets()
   const seriesSheetRef = useRef<BottomSheetModal>(null)
   const previewContentFit = getCreatorPreviewContentFit(controller.selectedAsset)
@@ -109,7 +112,7 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
 
           <TouchableOpacity
             className={`absolute right-0 rounded-full px-4 py-2.5 ${
-              controller.draftSaveStatus === 'saved' ? 'bg-[#EAF8ED]' : 'bg-white'
+              controller.draftSaveStatus === 'saved' ? 'bg-surface-success' : 'bg-reel-card'
             }`}
             activeOpacity={0.84}
             disabled={controller.draftSaveStatus === 'saving'}
@@ -126,7 +129,10 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
           >
             <Text
               style={{
-                color: controller.draftSaveStatus === 'saved' ? '#2C7A3F' : colors.reel.ink,
+                color:
+                  controller.draftSaveStatus === 'saved'
+                    ? colors.status.successDeep
+                    : colors.reel.ink,
                 fontFamily: typography.fonts.bodyBold,
               }}
             >
@@ -135,9 +141,9 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
           </TouchableOpacity>
         </View>
 
-        <View className="mt-3 rounded-[28px] bg-white p-3">
+        <View className="mt-3 rounded-[28px] bg-reel-card p-3">
           <View className="flex-row items-center">
-            <View className="overflow-hidden rounded-[18px] border border-reel-border bg-reel-ink">
+            <View className="overflow-hidden rounded-[18px] border border-reel-border bg-media-stage">
               {controller.previewThumbnailUri ? (
                 <CropThumbnail
                   uri={controller.previewThumbnailUri}
@@ -219,7 +225,7 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
           </View>
         </View>
 
-        <View className="mt-3 min-h-0 flex-1 rounded-[28px] bg-white px-4 py-4">
+        <View className="mt-3 min-h-0 flex-1 rounded-[28px] bg-reel-card px-4 py-4">
           <View className="flex-row items-center justify-between">
             <Text className="font-heading text-lg" style={{ color: colors.reel.ink }}>
               Details
@@ -227,7 +233,7 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
             <Text
               style={{
                 fontFamily: typography.fonts.body,
-                color: 'rgba(46,36,30,0.48)',
+                color: colors.reel.inkMuted,
                 fontSize: 12,
               }}
             >
@@ -249,7 +255,7 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
               className="mt-1 text-[14px]"
               style={{ color: colors.reel.ink, padding: 0 }}
               placeholder="Name this reel"
-              placeholderTextColor="rgba(46,36,30,0.38)"
+              placeholderTextColor={colors.reel.inkFaint}
               value={controller.title}
               onChangeText={controller.setTitle}
               editable={!controller.isPending}
@@ -271,7 +277,7 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
               className="mt-2 min-h-0 flex-1 text-base2"
               style={{ color: colors.reel.ink, padding: 0 }}
               placeholder="Write a caption and add hashtags like #velora"
-              placeholderTextColor="rgba(46,36,30,0.38)"
+              placeholderTextColor={colors.reel.inkFaint}
               multiline
               scrollEnabled
               value={controller.caption}
@@ -329,7 +335,7 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
               disabled={controller.isPending}
               onPress={() => seriesSheetRef.current?.present()}
             >
-              <View className="h-11 w-11 items-center justify-center rounded-[16px] bg-white">
+              <View className="h-11 w-11 items-center justify-center rounded-[16px] bg-reel-card">
                 <MaterialIcons
                   name={controller.seriesSelection ? 'video-library' : 'playlist-add'}
                   size={21}
@@ -352,7 +358,7 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
                     : 'Keep this reel standalone or add it to a series.'}
                 </Text>
               </View>
-              <MaterialIcons name="chevron-right" size={21} color="rgba(46,36,30,0.42)" />
+              <MaterialIcons name="chevron-right" size={21} color={colors.reel.inkMuted} />
             </TouchableOpacity>
           </View>
 
@@ -403,12 +409,12 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
                       <MaterialIcons
                         name={option.icon}
                         size={17}
-                        color={isActive ? colors.text.inverse : colors.reel.ink}
+                        color={isActive ? colors.reel.onInk : colors.reel.ink}
                       />
                       <Text
                         className="font-sans ml-2"
                         style={{
-                          color: isActive ? colors.text.inverse : colors.reel.ink,
+                          color: isActive ? colors.reel.onInk : colors.reel.ink,
                           fontSize: 12,
                           fontFamily: typography.fonts.bodyBold,
                         }}

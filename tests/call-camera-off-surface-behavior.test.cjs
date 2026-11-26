@@ -17,7 +17,9 @@ const load = (source, mocks = {}) => {
   return moduleUnderTest.exports
 }
 
-const { colors } = load(read('src/constants/theme.ts'))
+const { colors } = load(read('src/constants/theme.ts'), {
+  './palette': require('../src/constants/palette.js'),
+})
 const { CameraOffSurface } = load(read('src/components/call/CameraOffSurface.tsx'), {
   '@expo/vector-icons': { MaterialIcons: 'MaterialIcons' },
   'react-native': { Image: 'Image', View: 'View' },

@@ -13,9 +13,9 @@ import { AppPressable, AppText, AppTextInput } from '../../../src/components/bas
 import { ChatAvatar } from '../../../src/components/chat/ChatAvatar'
 import { SafeTouchableOpacity } from '../../../src/components/common/SafeTouchableOpacity'
 import { queryKeys } from '../../../src/constants/queryKeys'
-import { colors } from '../../../src/constants/theme'
 import { removeConversationLocalData } from '../../../src/database/conversationBootstrap'
 import { useFriends } from '../../../src/hooks/useFriends'
+import { useThemeColors } from '../../../src/hooks/useThemeColors'
 import { getGroupLeaveWarning } from '../../../src/lib/call/callPolicies'
 import { useCall } from '../../../src/providers/CallProvider'
 import { useAuthStore } from '../../../src/stores/authStore'
@@ -65,6 +65,8 @@ const roleLabel = (role: ConversationMemberRole) =>
   role === 'OWNER' ? 'Owner' : role === 'ADMIN' ? 'Admin' : 'Member'
 
 export default function GroupInfoScreen() {
+  const colors = useThemeColors()
+
   const { id } = useLocalSearchParams<{ id: string }>()
   const conversationId = id as string
   const router = useRouter()
@@ -779,6 +781,7 @@ export default function GroupInfoScreen() {
             pressBehavior="close"
           />
         )}
+        backgroundStyle={{ backgroundColor: colors.surface.modal }}
         handleIndicatorStyle={{ backgroundColor: colors.border.strong, width: 40 }}
       >
         <BottomSheetView>

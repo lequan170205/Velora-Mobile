@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons'
 import React, { useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { cn } from '../../lib/cn'
 import { AppPressable, AppTextInput } from '../base'
 
@@ -30,17 +30,17 @@ export const AppSearchBar = React.forwardRef<NativeTextInputRef, AppSearchBarPro
       autoCorrect = false,
       className,
       containerClassName,
-      iconColor = colors.brand.secondary,
+      iconColor: iconColorProp,
       iconPlacement = 'right',
       inputClassName,
       isLoading = false,
-      loadingColor = colors.brand.primary,
+      loadingColor: loadingColorProp,
       onChangeText,
       onClear,
       onFocus,
       onBlur,
       placeholder = 'Search',
-      placeholderTextColor = colors.text.tertiary,
+      placeholderTextColor: placeholderTextColorProp,
       returnKeyType = 'search',
       size = 'default',
       value,
@@ -48,6 +48,10 @@ export const AppSearchBar = React.forwardRef<NativeTextInputRef, AppSearchBarPro
     },
     ref,
   ) => {
+    const colors = useThemeColors()
+    const iconColor = iconColorProp ?? colors.brand.secondary
+    const loadingColor = loadingColorProp ?? colors.brand.primary
+    const placeholderTextColor = placeholderTextColorProp ?? colors.text.tertiary
     const [isFocused, setIsFocused] = useState(false)
     const isCompact = size === 'compact'
     const iconSize = isCompact ? 18 : 20

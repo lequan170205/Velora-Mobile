@@ -79,7 +79,7 @@ export function CropPreview({
           width: geometry.viewportWidth,
           height: geometry.viewportHeight,
           overflow: 'hidden',
-          backgroundColor: colors.reel.ink,
+          backgroundColor: colors.media.stage,
           borderRadius: 28,
           borderWidth: 1,
           borderColor: 'rgba(255,255,255,0.14)',
@@ -100,7 +100,7 @@ export function CropPreview({
           {...(onReady ? { onReady } : {})}
           {...(onError ? { onError } : {})}
           ref={videoRef}
-          style={{ width: '100%', height: '100%', backgroundColor: colors.reel.ink }}
+          style={{ width: '100%', height: '100%', backgroundColor: colors.media.stage }}
           {...(onProgress ? { onProgress } : {})}
         />
       </View>
@@ -113,7 +113,7 @@ export function CropPreview({
         width: geometry.viewportWidth,
         height: geometry.viewportHeight,
         overflow: 'hidden',
-        backgroundColor: colors.reel.ink,
+        backgroundColor: colors.media.stage,
         borderRadius: 28,
         borderWidth: 1,
         borderColor: 'rgba(255,255,255,0.22)',
@@ -148,7 +148,7 @@ export function CropPreview({
             {...(onReady ? { onReady } : {})}
             {...(onError ? { onError } : {})}
             ref={videoRef}
-            style={{ width: '100%', height: '100%', backgroundColor: colors.reel.ink }}
+            style={{ width: '100%', height: '100%', backgroundColor: colors.media.stage }}
             {...(onProgress ? { onProgress } : {})}
           />
         </Animated.View>
@@ -255,7 +255,7 @@ export function CropThumbnail({
       <Image
         source={{ uri }}
         contentFit={contentFit}
-        style={{ width, height, backgroundColor: colors.reel.ink }}
+        style={{ width, height, backgroundColor: colors.media.stage }}
       />
     )
   }
@@ -272,7 +272,7 @@ export function CropThumbnail({
   const transform: CropTransform = getCropTransformFromRect(crop, geometry)
 
   return (
-    <View style={{ width, height, overflow: 'hidden', backgroundColor: colors.reel.ink }}>
+    <View style={{ width, height, overflow: 'hidden', backgroundColor: colors.media.stage }}>
       <View
         style={{
           position: 'absolute',

@@ -17,8 +17,8 @@ import { AuthField } from '../src/components/auth/AuthField'
 import { AuthHeadline } from '../src/components/auth/AuthHeadline'
 import { AuthPrimaryButton } from '../src/components/auth/AuthPrimaryButton'
 import { ShortFormScreen } from '../src/components/base/ShortFormScreen'
-import { colors } from '../src/constants/theme'
 import { resetLocalDatabase } from '../src/database/DatabaseManager'
+import { useThemeColors } from '../src/hooks/useThemeColors'
 import { useUsernameAvailability } from '../src/hooks/useUsernameAvailability'
 import { authTokenSession } from '../src/lib/auth/tokenSession'
 import { cn } from '../src/lib/cn'
@@ -33,21 +33,24 @@ function StatusPill({
   label: string
   tone?: 'default' | 'positive' | 'danger'
 }) {
-  const toneClassName =
+  // Text does not inherit colour from a View, so the pill and its label are set separately.
+  const [background, textColor] =
     tone === 'positive'
-      ? 'bg-surface-success text-status-success-deep'
+      ? ['bg-surface-success', 'text-status-success-deep']
       : tone === 'danger'
-        ? 'bg-surface-error text-status-error-text'
-        : 'bg-surface-muted text-text-secondary'
+        ? ['bg-surface-error', 'text-status-error-text']
+        : ['bg-surface-muted', 'text-text-secondary']
 
   return (
-    <View className={cn('rounded-full px-3 py-1.5', toneClassName)}>
-      <Text className="text-xs2 font-medium">{label}</Text>
+    <View className={cn('rounded-full px-3 py-1.5', background)}>
+      <Text className={cn('text-xs2 font-medium', textColor)}>{label}</Text>
     </View>
   )
 }
 
 export default function CompleteProfileScreen() {
+  const colors = useThemeColors()
+
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const { clearAuth, hydrateAuth, setUser, user } = useAuthStore()
@@ -205,7 +208,7 @@ export default function CompleteProfileScreen() {
           <View className="flex-1">
             <View className="flex-row justify-end">
               <TouchableOpacity
-                className="h-11 w-11 items-center justify-center rounded-[16px] border border-border-warm-soft bg-white"
+                className="h-11 w-11 items-center justify-center rounded-[16px] border border-border-warm-soft bg-surface-card"
                 onPress={confirmSignOut}
                 activeOpacity={0.8}
                 accessibilityRole="button"
@@ -222,7 +225,7 @@ export default function CompleteProfileScreen() {
               </Text>
             </View>
 
-            <View className="mt-8 rounded-[20px] border border-border-warm bg-white px-5 py-5">
+            <View className="mt-8 rounded-[20px] border border-border-warm bg-surface-card px-5 py-5">
               <View className="flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="font-heading text-[28px] leading-[32px] text-text-primary">

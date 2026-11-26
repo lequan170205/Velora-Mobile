@@ -1,7 +1,6 @@
 import type { MaterialIcons } from '@expo/vector-icons'
 
-import { colors } from '../../../constants/theme'
-
+import type { ThemeColors } from '../../../constants/theme'
 import type { MD3Theme } from 'react-native-paper'
 
 export type MessageContextActionId = 'reply' | 'copy' | 'save' | 'recall' | 'report'
@@ -27,6 +26,7 @@ export interface MessageContextMenuTokens {
   dangerSoft: string
   incomingBubble: string
   metaChip: string
+  mediaPlaceholder: string
   shadow: string
 }
 
@@ -85,7 +85,10 @@ export const MENU_MAX_W = 340
 export const IOS_MENU_SPRING = { damping: 16, stiffness: 320, mass: 0.6 } as const
 export const PICKER_SPRING = { damping: 22, stiffness: 260, mass: 0.6 } as const
 
-export function getMessageContextMenuTokens(theme: MD3Theme): MessageContextMenuTokens {
+export function getMessageContextMenuTokens(
+  theme: MD3Theme,
+  colors: ThemeColors,
+): MessageContextMenuTokens {
   return {
     backdrop: 'rgba(0,0,0,0.22)',
     surface: theme.colors.elevation.level1,
@@ -100,6 +103,7 @@ export function getMessageContextMenuTokens(theme: MD3Theme): MessageContextMenu
     dangerSoft: 'rgba(255,59,48,0.12)',
     incomingBubble: colors.bubble.incoming,
     metaChip: theme.colors.surfaceVariant,
+    mediaPlaceholder: colors.surface.placeholder,
     shadow: '#000000',
   }
 }

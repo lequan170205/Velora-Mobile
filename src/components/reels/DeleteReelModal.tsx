@@ -3,7 +3,7 @@ import { Image } from 'expo-image'
 import React from 'react'
 import { ActivityIndicator, Modal, Text, TouchableOpacity, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 
 import type { Reel } from '../../types/reel.types'
 
@@ -22,6 +22,8 @@ export function DeleteReelModal({
   onConfirm,
   onCancel,
 }: DeleteReelModalProps) {
+  const colors = useThemeColors()
+
   if (!reel) {
     return null
   }
@@ -29,10 +31,10 @@ export function DeleteReelModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View className="flex-1 items-center justify-center bg-black/68 px-6">
-        <View className="w-full max-w-[340px] rounded-[28px] bg-white px-6 py-6">
+        <View className="w-full max-w-[340px] rounded-[28px] bg-reel-card px-6 py-6">
           <View className="items-center">
-            <View className="h-14 w-14 items-center justify-center rounded-full bg-red-100">
-              <MaterialIcons name="delete-outline" size={28} color="#DC2626" />
+            <View className="h-14 w-14 items-center justify-center rounded-full bg-surface-error">
+              <MaterialIcons name="delete-outline" size={28} color={colors.status.danger} />
             </View>
             <Text
               className="mt-4 text-center font-heading text-xl"

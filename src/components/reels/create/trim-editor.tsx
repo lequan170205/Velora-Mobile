@@ -1,14 +1,14 @@
 import { MaterialIcons } from '@expo/vector-icons'
 import * as Haptics from 'expo-haptics'
-import { StatusBar } from 'expo-status-bar'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Text, View, useWindowDimensions } from 'react-native'
 import { Gesture, GestureDetector, Pressable } from 'react-native-gesture-handler'
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import { colors, typography } from '../../../constants/theme'
+import { typography } from '../../../constants/theme'
+import { createThemedStyles, useThemeColors } from '../../../hooks/useThemeColors'
 import { getCreatorPreviewContentFit, getTrimmedThumbnailFrame } from '../../../lib/reel-creator'
 import {
   MIN_TRIM_DURATION_MS,
@@ -20,6 +20,7 @@ import {
   timeMsToTimelineX,
   timelineXToTimeMs,
 } from '../../../lib/reel-trim-geometry'
+import { ThemedStatusBar } from '../../base/ThemedStatusBar'
 
 import { CommittedCropPreview, CropThumbnail } from './crop-preview'
 import { TrimmedReelVideo } from './trimmed-reel-video'
@@ -60,6 +61,9 @@ export function TrimEditor({
   onCancel: () => void
   onDone: (editState: ReelEditState) => void
 }) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const insets = useSafeAreaInsets()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const asset = controller.selectedAsset
@@ -342,7 +346,7 @@ export function TrimEditor({
       entering={FadeIn.duration(160)}
       style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 8) }}
     >
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
 
       <View className="h-14 flex-row items-center justify-between px-4">
         <Pressable
@@ -351,7 +355,7 @@ export function TrimEditor({
           onPress={onCancel}
           style={({ pressed }) => [styles.headerAction, { opacity: pressed ? 0.72 : 1 }]}
         >
-          <Text style={{ color: 'rgba(46,36,30,0.72)', fontFamily: typography.fonts.bodyBold }}>
+          <Text style={{ color: colors.reel.inkStrong, fontFamily: typography.fonts.bodyBold }}>
             Cancel
           </Text>
         </Pressable>
@@ -359,7 +363,7 @@ export function TrimEditor({
         <View className="items-center">
           <Text
             className="font-sans text-xs2 uppercase tracking-[1.2px]"
-            style={{ color: 'rgba(46,36,30,0.52)' }}
+            style={{ color: colors.reel.inkSecondary }}
           >
             Editor
           </Text>
@@ -389,7 +393,7 @@ export function TrimEditor({
 
       <View className="flex-1 justify-center px-4">
         <View
-          className="self-center overflow-hidden rounded-[30px] border border-[#E5D8CC] bg-reel-ink"
+          className="self-center overflow-hidden rounded-[30px] border border-reel-border bg-media-stage"
           style={{ width: previewWidth, height: previewHeight }}
         >
           {activeCrop ? (
@@ -415,12 +419,12 @@ export function TrimEditor({
               playbackRange={playbackRange}
               ref={videoRef}
               onProgress={handlePreviewProgress}
-              style={{ width: '100%', height: '100%', backgroundColor: colors.reel.ink }}
+              style={{ width: '100%', height: '100%', backgroundColor: colors.media.stage }}
             />
           )}
 
           <View className="absolute inset-x-0 bottom-0 flex-row items-center justify-between px-3 pb-3">
-            <View className="rounded-full bg-white/92 px-3 py-2">
+            <View className="rounded-full bg-reel-card-translucent px-3 py-2">
               <Text
                 style={{
                   color: colors.reel.ink,
@@ -450,7 +454,7 @@ export function TrimEditor({
       </View>
 
       <View
-        className="mx-4 rounded-[24px] border border-[#E6DAD0] bg-white px-3 py-3"
+        className="mx-4 rounded-[24px] border border-reel-border bg-reel-card px-3 py-3"
         style={{ height: timelineCardHeight }}
       >
         <View className="flex-row items-center justify-between">
@@ -580,7 +584,7 @@ export function TrimEditor({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   excludedOverlay: {
     backgroundColor: 'rgba(23,18,15,0.48)',
     bottom: 0,
@@ -616,7 +620,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   playhead: {
-    backgroundColor: colors.bg.primary,
+    backgroundColor: colors.text.inverse,
     bottom: -2,
     position: 'absolute',
     top: -2,
@@ -633,8 +637,8 @@ const styles = StyleSheet.create({
   },
   resetButton: {
     alignItems: 'center',
-    backgroundColor: colors.bg.primary,
-    borderColor: '#E6DAD0',
+    backgroundColor: colors.reel.card,
+    borderColor: colors.reel.border,
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: 'row',
@@ -675,4 +679,4 @@ const styles = StyleSheet.create({
     overflow: 'visible',
     position: 'relative',
   },
-})
+}))

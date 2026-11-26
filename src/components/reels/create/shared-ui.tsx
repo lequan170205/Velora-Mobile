@@ -11,7 +11,8 @@ import {
 } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 
-import { colors } from '../../../constants/theme'
+import { lightColors, colors as fixedColors } from '../../../constants/theme'
+import { useThemeColors } from '../../../hooks/useThemeColors'
 
 import type { ActionConfig, ImportState, MaterialIconName } from '../../../types/reel-creator'
 
@@ -32,14 +33,17 @@ export function GlassIconButton({
   accessibilityLabel?: string
   accessibilityRole?: AccessibilityRole
 }) {
+  const colors = useThemeColors()
+
   const isLight = tone === 'light'
   const isVideo = tone === 'video'
   const backgroundColor = active
     ? colors.reel.accent
     : isLight
-      ? '#FFFFFF'
+      ? colors.reel.card
       : isVideo
-        ? colors.bg.frost
+        ? // Over video: the same light frost in both themes, with a dark icon.
+          lightColors.bg.frost
         : colors.media.overlayBorder
   const borderColor = active
     ? colors.reel.accent
@@ -50,9 +54,11 @@ export function GlassIconButton({
         : 'rgba(255,255,255,0.22)'
   const iconColor = active
     ? colors.text.inverse
-    : isLight || isVideo
-      ? '#171717'
-      : colors.text.inverse
+    : isLight
+      ? colors.reel.ink
+      : isVideo
+        ? '#171717'
+        : colors.text.inverse
 
   return (
     <TouchableOpacity
@@ -109,7 +115,7 @@ export function SegmentedPill({
     >
       <Text
         className="text-sm2 font-medium"
-        style={{ color: active ? colors.media.surface : 'rgba(255,255,255,0.86)' }}
+        style={{ color: active ? fixedColors.media.surface : 'rgba(255,255,255,0.86)' }}
       >
         {label}
       </Text>
@@ -135,7 +141,7 @@ export function ToolRailButton({
           active ? 'border-brand bg-brand/20' : 'border-white/12 bg-black/22'
         }`}
       >
-        <MaterialIcons name={icon} size={22} color={colors.text.inverse} />
+        <MaterialIcons name={icon} size={22} color={fixedColors.text.inverse} />
       </BlurView>
       <Text className={`font-sans mt-2 text-xs2 ${active ? 'text-white' : 'text-white/64'}`}>
         {label}
@@ -190,7 +196,7 @@ export function MetadataRow({
     >
       <View className="flex-row items-center">
         <View className="h-10 w-10 items-center justify-center rounded-full bg-white/10">
-          <MaterialIcons name={icon} size={20} color={colors.text.inverse} />
+          <MaterialIcons name={icon} size={20} color={fixedColors.text.inverse} />
         </View>
         <Text className="font-sans ml-3 text-base2 text-white">{title}</Text>
       </View>
@@ -223,7 +229,7 @@ export function ToggleRow({
     <View className="flex-row items-center justify-between rounded-[22px] bg-white/6 px-4 py-4">
       <View className="mr-4 flex-1 flex-row items-start">
         <View className="mt-1 h-10 w-10 items-center justify-center rounded-full bg-white/10">
-          <MaterialIcons name={icon} size={20} color={colors.text.inverse} />
+          <MaterialIcons name={icon} size={20} color={fixedColors.text.inverse} />
         </View>
         <View className="ml-3 flex-1">
           <Text className="font-sans text-base2 text-white">{title}</Text>
@@ -233,14 +239,16 @@ export function ToggleRow({
       <Switch
         value={value}
         onValueChange={onValueChange}
-        thumbColor={colors.text.inverse}
-        trackColor={{ false: colors.media.overlayBorder, true: 'rgba(255,107,44,0.72)' }}
+        thumbColor={fixedColors.text.inverse}
+        trackColor={{ false: fixedColors.media.overlayBorder, true: 'rgba(255,107,44,0.72)' }}
       />
     </View>
   )
 }
 
 export function ImportOverlay({ importState }: { importState: ImportState }) {
+  const colors = useThemeColors()
+
   if (!importState.active) {
     return null
   }
@@ -251,7 +259,7 @@ export function ImportOverlay({ importState }: { importState: ImportState }) {
       entering={FadeIn.duration(120)}
       pointerEvents="none"
     >
-      <View className="w-full max-w-[280px] rounded-[28px] bg-white px-6 py-5">
+      <View className="w-full max-w-[280px] rounded-[28px] bg-reel-card px-6 py-5">
         <Text className="text-center font-heading text-xl" style={{ color: colors.reel.ink }}>
           {importState.label}
         </Text>

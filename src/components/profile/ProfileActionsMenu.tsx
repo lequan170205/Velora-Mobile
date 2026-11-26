@@ -6,10 +6,10 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors } from '../../constants/theme'
+import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
 
 export interface ProfileActionsMenuProps {
   sheetRef?: React.RefObject<BottomSheetModal | null>
@@ -28,6 +28,9 @@ export function ProfileActionsMenu({
   onReport,
   onClose,
 }: ProfileActionsMenuProps) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const insets = useSafeAreaInsets()
   const internalRef = useRef<BottomSheetModal | null>(null)
   const resolvedRef = externalSheetRef ?? internalRef
@@ -160,7 +163,7 @@ export function ProfileActionsMenu({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   handleIndicator: {
     backgroundColor: colors.border.strong,
     borderRadius: 9999,
@@ -177,4 +180,4 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 24,
   },
-})
+}))

@@ -1,5 +1,39 @@
+const plugin = require('tailwindcss/plugin')
+
+const { classTokens, darkColors, lightColors } = require('./src/constants/palette')
+
+const light = classTokens(lightColors)
+const dark = classTokens(darkColors)
+const themedNames = Object.keys(light).filter((name) => light[name] !== dark[name])
+const HEX = /^#[0-9a-f]{6}$/i
+
+// A themed colour is stored as "r g b" so opacity modifiers (bg-x/60) keep working.
+// Translucent ones already carry their alpha and are stored whole.
+const toVariables = (tokens) =>
+  Object.fromEntries(
+    themedNames.map((name) => {
+      const value = tokens[name]
+      const channels = HEX.test(value)
+        ? [1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16)).join(' ')
+        : value
+      return [`--color-${name}`, channels]
+    }),
+  )
+
+const colors = Object.fromEntries(
+  Object.entries(light).map(([name, value]) => {
+    if (!themedNames.includes(name)) return [name, value]
+    return [
+      name,
+      HEX.test(value) ? `rgb(var(--color-${name}) / <alpha-value>)` : `var(--color-${name})`,
+    ]
+  }),
+)
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // "class" lets the app force light or dark from Settings as well as follow the system.
+  darkMode: 'class',
   content: ['./app/**/*.{js,jsx,ts,tsx}', './src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   // `font-medium`/`font-semibold`/`font-bold` must select only the Inter file
@@ -9,72 +43,7 @@ module.exports = {
   corePlugins: { fontWeight: false },
   theme: {
     extend: {
-      colors: {
-        // Backgrounds — Minimal neutral canvas
-        'bg-primary': '#FFFFFF',
-        'bg-secondary': '#F7F7F7',
-        'bg-elevated': '#FFFFFF',
-        'bg-glass': 'rgba(255,255,255,0.88)',
-        'bg-glass-border': 'rgba(17,17,17,0.05)',
-        // Frost tint layer over BlurView (intensity 28) for floating headers/composer
-        'bg-frost': 'rgba(255,255,255,0.92)',
-        // Reels & series studio — warm creator world (see theme.ts reel family)
-        'reel-canvas': '#F7F2EC',
-        'reel-canvas-dark': '#050505',
-        'reel-ink': '#17120F',
-        'reel-ink-strong': 'rgba(46,36,30,0.66)',
-        'reel-ink-secondary': 'rgba(46,36,30,0.58)',
-        'reel-muted': '#8A8379',
-        'reel-accent': '#FF7A45',
-        'reel-border': '#E9DED5',
-        'reel-skeleton': '#EDE9E3',
-        // Media surfaces (chat media cards, viewer overlays, video players)
-        'media-surface': '#111111',
-        'media-overlay-border': 'rgba(255,255,255,0.18)',
-        // Surfaces
-        'surface-card': '#FFFFFF',
-        'surface-input': '#F5F5F5',
-        'surface-modal': '#FFFFFF',
-        'surface-focus': '#F5F5F5',
-        'surface-accent': '#FFF4EC',
-        'surface-error': '#FFF1F0',
-        'surface-success': '#EAF8F0',
-        'surface-muted': '#F5F5F5',
-        // Warm cream input family shared by auth and chat composers
-        'surface-cream': '#FFFBF8',
-        'surface-cream-focus': '#FFF7F2',
-        // Brand — Clean orange accent
-        brand: '#FF6B2C',
-        'brand-light': '#FF935B',
-        'brand-dark': '#D85A21',
-        'brand-soft': '#FFF0E4',
-        // Deep brand orange for brand-colored TEXT on light surfaces (>=4.5:1)
-        'brand-text': '#B24517',
-        // Text — Crisp neutral hierarchy
-        'text-primary': '#161616',
-        'text-secondary': '#777777',
-        'text-muted': '#A6A6A6',
-        'text-subtle': '#BEBEBE',
-        // Status
-        'status-online': '#34C759',
-        'status-error': '#FF3B30',
-        'status-success': '#34C759',
-        // Deep variants for status text on light surfaces (>=4.5:1)
-        'status-error-text': '#D3291F',
-        'status-success-deep': '#1F7A44',
-        'call-green': '#34C759',
-        // Borders
-        'border-default': '#ECECEC',
-        'border-light': '#F4F4F4',
-        'border-strong': '#D9D9D9',
-        'border-warm': '#F2DED0',
-        'border-warm-soft': '#F5EEE9',
-        // Overlays
-        overlay: 'rgba(0,0,0,0.4)',
-        // Message Bubbles
-        'bubble-out': '#FF6B2C',
-        'bubble-in': '#F4F4F4',
-      },
+      colors,
       fontSize: {
         xs2: ['11px', { lineHeight: '16px' }],
         sm2: ['13px', { lineHeight: '18px' }],
@@ -115,5 +84,14 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addBase }) => {
+      addBase({
+        ':root': toVariables(light),
+        // A media query rather than `.dark:root`, which Tailwind drops unless a source file
+        // happens to contain the word "dark". NativeWind reads both the same way.
+        '@media (prefers-color-scheme: dark)': { ':root': toVariables(dark) },
+      })
+    }),
+  ],
 }

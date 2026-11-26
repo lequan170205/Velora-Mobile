@@ -1,9 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 
-import { colors } from '../../constants/theme'
+import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
 import { AppText } from '../base/AppText'
 
 type ChatAvatarProps = {
@@ -24,6 +24,9 @@ export const ChatAvatar = React.memo(function ChatAvatar({
   isOnline = false,
   showGroupBadge = false,
 }: ChatAvatarProps) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const radius = getAvatarRadius(size)
   const dotSize = getPresenceDotSize(size)
   const initial = (name.trim().charAt(0) || '?').toUpperCase()
@@ -105,7 +108,7 @@ export const ChatAvatar = React.memo(function ChatAvatar({
   )
 })
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   badge: {
     alignItems: 'center',
     backgroundColor: colors.surface.accent,
@@ -121,4 +124,4 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -1,
   },
-})
+}))

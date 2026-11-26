@@ -8,7 +8,8 @@ import Animated, { FadeIn } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { durationOptions } from '../../../constants/reel-creator'
-import { colors, typography } from '../../../constants/theme'
+import { lightColors, typography } from '../../../constants/theme'
+import { useThemeColors } from '../../../hooks/useThemeColors'
 import { formatDurationLabel } from '../../../lib/reels'
 import { ReelVideo } from '../ReelVideo'
 
@@ -25,6 +26,8 @@ type CameraViewHandle = {
 }
 
 export function CaptureStage({ controller }: { controller: ReelCreatorController }) {
+  const colors = useThemeColors()
+
   const insets = useSafeAreaInsets()
   const { width: windowWidth } = useWindowDimensions()
   const controlScale = Math.max(0.78, Math.min(1, (windowWidth - 40) / 320))
@@ -227,7 +230,8 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
               >
                 <Text
                   style={{
-                    color: controller.selectedAsset ? colors.brand.tertiary : colors.reel.ink,
+                    // The button stays white over the camera, so its label stays dark.
+                    color: controller.selectedAsset ? colors.brand.tertiary : lightColors.reel.ink,
                     fontFamily: typography.fonts.bodyBold,
                     lineHeight: 20,
                   }}
@@ -246,7 +250,7 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
       >
         {controller.selectedAsset ? (
           <View
-            className="mb-5 rounded-[30px] bg-white px-5 py-5"
+            className="mb-5 rounded-[30px] bg-reel-card px-5 py-5"
             style={{
               shadowColor: 'rgba(0, 0, 0, 0.18)',
               shadowOffset: { width: 0, height: 16 },

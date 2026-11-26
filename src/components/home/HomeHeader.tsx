@@ -4,7 +4,7 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated'
 
-import { colors } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { AppText } from '../base/AppText'
 import { ChatAvatar } from '../chat/ChatAvatar'
 import { SafeTouchableOpacity } from '../common/SafeTouchableOpacity'
@@ -28,6 +28,8 @@ export function HomeHeader({
   userName: string
   userPicture?: string | null | undefined
 }) {
+  const colors = useThemeColors()
+
   const isNewGroup = action === 'new-group'
 
   return (

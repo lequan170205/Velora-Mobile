@@ -9,14 +9,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import { formatDistanceToNow } from 'date-fns'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native'
 import Animated, {
   Easing,
   FadeIn,
@@ -30,7 +23,7 @@ import { AppPressable, AppText } from '../../src/components/base'
 import { ChatAvatar } from '../../src/components/chat/ChatAvatar'
 import { SafeTouchableOpacity } from '../../src/components/common/SafeTouchableOpacity'
 import { getDockedTabBarHeight } from '../../src/components/navigation/CustomTabBar'
-import { colors } from '../../src/constants/theme'
+import { colors as fixedColors } from '../../src/constants/theme'
 import {
   useAcceptFriendRequest,
   useBlockUser,
@@ -44,6 +37,7 @@ import {
   useOutgoingFriendRequests,
 } from '../../src/hooks/useFriends'
 import { useManualRefresh } from '../../src/hooks/useManualRefresh'
+import { createThemedStyles, useThemeColors } from '../../src/hooks/useThemeColors'
 
 import type { FriendRequestSummary, FriendSummary } from '../../src/types/friend.types'
 
@@ -128,6 +122,8 @@ function FriendsTabs({
   onChange: (section: Section) => void
   section: Section
 }) {
+  const colors = useThemeColors()
+
   const [width, setWidth] = useState(0)
   const activeIndex = TABS.findIndex((tab) => tab.value === section)
   const tabWidth = width / TABS.length
@@ -235,7 +231,7 @@ function EmptyState({ section, onFindPeople }: { section: Section; onFindPeople:
   return (
     <View className="items-center px-8 pb-6 pt-16">
       <View className="h-12 w-12 items-center justify-center rounded-[18px] border border-brand-soft bg-surface-accent">
-        <MaterialIcons name={iconName} size={22} color={colors.brand.tertiary} />
+        <MaterialIcons name={iconName} size={22} color={fixedColors.brand.tertiary} />
       </View>
       <AppText className="mt-4 text-center font-heading text-lg text-text-primary">
         {content[0]}
@@ -277,6 +273,9 @@ export function FriendActionsSheet({
   onViewProfile: (friend: FriendSummary) => void
   sheetRef?: React.RefObject<BottomSheetModal | null>
 }) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const insets = useSafeAreaInsets()
   const internalRef = useRef<BottomSheetModal | null>(null)
   const resolvedRef = externalSheetRef ?? internalRef
@@ -474,7 +473,7 @@ export function FriendActionsSheet({
                   onPress={() => setConfirmation('remove')}
                 >
                   <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-error">
-                    <MaterialIcons name="person-remove" size={21} color="#E5483B" />
+                    <MaterialIcons name="person-remove" size={21} color={colors.status.danger} />
                   </View>
                   <View className="ml-3 flex-1">
                     <AppText className="font-semibold text-md text-status-error">
@@ -496,7 +495,7 @@ export function FriendActionsSheet({
                   onPress={() => setConfirmation('block')}
                 >
                   <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-error">
-                    <MaterialIcons name="block" size={21} color="#E5483B" />
+                    <MaterialIcons name="block" size={21} color={colors.status.danger} />
                   </View>
                   <View className="ml-3 flex-1">
                     <AppText className="font-semibold text-md text-status-error">
@@ -518,6 +517,8 @@ export function FriendActionsSheet({
 }
 
 export default function FriendsScreen() {
+  const colors = useThemeColors()
+
   const router = useRouter()
   const { section: sectionParam } = useLocalSearchParams<{ section?: Section }>()
   const insets = useSafeAreaInsets()
@@ -753,7 +754,17 @@ export default function FriendsScreen() {
         </View>
       )
     },
-    [accept, cancel, isPendingRequest, openFriendActions, openProfile, reject, remove, section],
+    [
+      accept,
+      cancel,
+      colors,
+      isPendingRequest,
+      openFriendActions,
+      openProfile,
+      reject,
+      remove,
+      section,
+    ],
   )
 
   const sectionCaption =
@@ -877,7 +888,7 @@ export default function FriendsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   handleIndicator: {
     backgroundColor: colors.border.strong,
     borderRadius: 9999,
@@ -894,4 +905,4 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 24,
   },
-})
+}))

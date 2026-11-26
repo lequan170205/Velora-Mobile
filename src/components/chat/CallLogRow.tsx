@@ -2,7 +2,8 @@ import { MaterialIcons } from '@expo/vector-icons'
 import React from 'react'
 import { Text, View } from 'react-native'
 
-import { colors, shadows } from '../../constants/theme'
+import { shadows } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import {
   describeCallLogForViewer,
   getCallLogViewerParticipant,
@@ -11,12 +12,17 @@ import { SafeTouchableOpacity } from '../common/SafeTouchableOpacity'
 
 import { renderMessageReceiptContent } from './MessageBubbleImpl'
 
+import type { ThemeColors } from '../../constants/theme'
 import type { ChatParticipant, Message } from '../../types/conversation.types'
 
 const MAX_VISIBLE_RECEIPTS = 3
 const NO_RECEIPTS: ChatParticipant[] = []
-const TONES = {
-  missed: { background: colors.surface.error, border: '#FFDAD7', icon: colors.status.error },
+const getTones = (colors: ThemeColors) => ({
+  missed: {
+    background: colors.surface.error,
+    border: colors.border.error,
+    icon: colors.status.error,
+  },
   connected: {
     background: colors.brand.soft,
     border: colors.border.warm,
@@ -27,7 +33,7 @@ const TONES = {
     border: colors.border.default,
     icon: colors.text.secondary,
   },
-}
+})
 
 type CallLogRowProps = {
   message: Message
@@ -49,6 +55,7 @@ export function CallLogRow({
   timeLabel,
   onCallBack,
 }: CallLogRowProps) {
+  const colors = useThemeColors()
   const callLog = message.metadata?.callLog
   const visibleReceiptParticipants = readReceiptParticipants.slice(0, MAX_VISIBLE_RECEIPTS)
   const receipts = renderMessageReceiptContent({
@@ -75,7 +82,8 @@ export function CallLogRow({
   const isVideo = callLog.callType === 'VIDEO'
   // Missed is the only alarm; a call that connected is warm; one that did not is quiet.
   const connected = presentation.icon === 'call-made' || presentation.icon === 'call-received'
-  const tone = presentation.isMissed ? TONES.missed : connected ? TONES.connected : TONES.quiet
+  const tones = getTones(colors)
+  const tone = presentation.isMissed ? tones.missed : connected ? tones.connected : tones.quiet
   const subtitle = [presentation.detail, timeLabel].filter(Boolean).join(' · ')
   const canCallBack = Boolean(onCallBack) && !callLog.isGroupCall
   const isCallee = getCallLogViewerParticipant(callLog, currentUserId)?.role === 'CALLEE'

@@ -12,7 +12,7 @@ import { AuthHeadline } from '../../src/components/auth/AuthHeadline'
 import { AuthPrimaryButton } from '../../src/components/auth/AuthPrimaryButton'
 import { ShortFormScreen } from '../../src/components/base/ShortFormScreen'
 import { openLegalPage, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../../src/constants/legal'
-import { colors } from '../../src/constants/theme'
+import { useThemeColors } from '../../src/hooks/useThemeColors'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -66,6 +66,8 @@ function StepIndicator({ active }: { active: boolean }) {
 }
 
 export default function RegisterScreen() {
+  const colors = useThemeColors()
+
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const fullNameInputRef = useRef<React.ComponentRef<typeof AuthField>>(null)
@@ -194,7 +196,7 @@ export default function RegisterScreen() {
             <View className="flex-row items-center">
               <TouchableOpacity
                 onPress={handleBack}
-                className="h-11 flex-row items-center justify-center rounded-[16px] border border-border-warm-soft bg-white px-3"
+                className="h-11 flex-row items-center justify-center rounded-[16px] border border-border-warm-soft bg-surface-card px-3"
                 activeOpacity={0.8}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"

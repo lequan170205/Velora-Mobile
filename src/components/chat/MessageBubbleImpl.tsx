@@ -21,7 +21,8 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import { colors, radius, typography } from '../../constants/theme'
+import { radius, typography } from '../../constants/theme'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import {
   calculateChatMediaDisplaySize,
   getResolvedMediaPosterUri,
@@ -562,6 +563,8 @@ const MessageBubbleComponent = function MessageBubble({
   onOpenContextMenu,
   onOpenMedia,
 }: MessageBubbleProps) {
+  const colors = useThemeColors()
+
   const CONTEXT_MENU_LONG_PRESS_DELAY_MS = 350
   const router = useRouter()
   const { width: screenWidth } = useWindowDimensions()

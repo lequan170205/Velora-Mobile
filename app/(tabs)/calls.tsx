@@ -8,13 +8,14 @@ import { AppPressable, AppText } from '../../src/components/base'
 import { ChatAvatar } from '../../src/components/chat/ChatAvatar'
 import { SafeTouchableOpacity } from '../../src/components/common/SafeTouchableOpacity'
 import { getDockedTabBarHeight } from '../../src/components/navigation/CustomTabBar'
-import { colors } from '../../src/constants/theme'
+import { colors as fixedColors } from '../../src/constants/theme'
 import {
   useCallHistory,
   useMarkMissedCallsSeen,
   useMissedCallCount,
 } from '../../src/hooks/useCallHistory'
 import { useConversationNavigation } from '../../src/hooks/useConversationNavigation'
+import { useThemeColors } from '../../src/hooks/useThemeColors'
 import {
   describeCallForViewer,
   formatCallListTime,
@@ -40,6 +41,8 @@ function CallRow({
   onOpen: (item: CallHistoryItem) => void
   onCallBack: (item: CallHistoryItem) => void
 }) {
+  const colors = useThemeColors()
+
   const title = getCallTitle(item)
   const presentation = describeCallForViewer({
     callType: item.callType,
@@ -131,7 +134,7 @@ function CallsEmptyState({ failed, onRetry }: { failed: boolean; onRetry: () => 
         <MaterialIcons
           name={failed ? 'error-outline' : 'call'}
           size={22}
-          color={colors.brand.tertiary}
+          color={fixedColors.brand.tertiary}
         />
       </View>
       <AppText className="mt-4 text-center font-heading text-lg text-text-primary">
@@ -245,7 +248,7 @@ export default function CallsScreen() {
       </View>
       {history.isPending ? (
         <View className="flex-1 items-center pt-16">
-          <ActivityIndicator color={colors.brand.primary} />
+          <ActivityIndicator color={fixedColors.brand.primary} />
         </View>
       ) : (
         <FlatList
@@ -258,7 +261,7 @@ export default function CallsScreen() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => void refresh()}
-              tintColor={colors.brand.primary}
+              tintColor={fixedColors.brand.primary}
             />
           }
           ListEmptyComponent={
@@ -267,7 +270,7 @@ export default function CallsScreen() {
           ListFooterComponent={
             isFetchingNextPage ? (
               <View className="py-4">
-                <ActivityIndicator color={colors.brand.primary} />
+                <ActivityIndicator color={fixedColors.brand.primary} />
               </View>
             ) : null
           }

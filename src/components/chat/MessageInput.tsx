@@ -30,8 +30,9 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors, radius, typography } from '../../constants/theme'
+import { colors as fixedColors, radius, typography } from '../../constants/theme'
 import { useReelDetail } from '../../hooks/useReels'
+import { createThemedStyles, useIsDarkTheme, useThemeColors } from '../../hooks/useThemeColors'
 import {
   BOT_IMAGE_PICK_QUALITY,
   getResolvedMediaPosterUri,
@@ -86,10 +87,7 @@ interface ComposerIconButtonProps {
   disabled?: boolean
 }
 
-const BRAND = colors.brand.primary
-const TEXT_PRIMARY = colors.text.primary
-const TEXT_SECONDARY = colors.text.secondary
-const TEXT_MUTED = colors.text.tertiary
+const BRAND = fixedColors.brand.primary
 const ACCESSORY_SLOT_WIDTH = 38
 const VIDEO_FILE_URI_PATTERN = /\.(mp4|m4v|mov|webm)(?:[?#].*)?$/i
 
@@ -164,6 +162,8 @@ const ComposerIconButton = memo(function ComposerIconButton({
   onPress,
   disabled = false,
 }: ComposerIconButtonProps) {
+  const colors = useThemeColors()
+
   const scale = useSharedValue(1)
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -200,7 +200,7 @@ const ComposerIconButton = memo(function ComposerIconButton({
           animatedStyle,
         ]}
       >
-        <MaterialIcons name={icon} size={23} color={TEXT_SECONDARY} />
+        <MaterialIcons name={icon} size={23} color={colors.text.secondary} />
       </Animated.View>
     </Pressable>
   )
@@ -310,6 +310,10 @@ const MessageInputComponent = function MessageInput(
   }: MessageInputProps,
   ref: React.ForwardedRef<MessageInputHandle>,
 ) {
+  const isDark = useIsDarkTheme()
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const [text, setText] = useState('')
   // Separate boolean state for hasText — only flips when empty→nonempty or vice versa.
   // This prevents ComposerAccessorySlot from re-rendering on every keystroke.
@@ -487,7 +491,7 @@ const MessageInputComponent = function MessageInput(
   }, [captionMedia, deliverPickedAssets, waitForKeyboardToHide])
 
   const showCharCounter = text.length > 800
-  const counterColor = text.length > 950 ? colors.status.error : TEXT_MUTED
+  const counterColor = text.length > 950 ? colors.status.error : colors.text.tertiary
   const currentUserId = useAuthStore((state) => state.user?.id ?? null)
   const replyPreviewData =
     replyTo?.replyPreview && typeof replyTo.replyPreview !== 'string'
@@ -573,7 +577,12 @@ const MessageInputComponent = function MessageInput(
       {/* Full-bleed light frost, deliberately borderless: no hairline, no
           enclosing card — the composer just sits on translucent glass while
           messages scroll beneath it. */}
-      <BlurView intensity={28} tint="light" pointerEvents="none" style={StyleSheet.absoluteFill} />
+      <BlurView
+        intensity={28}
+        tint={isDark ? 'dark' : 'light'}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
       <View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg.frost }]}
@@ -655,7 +664,7 @@ const MessageInputComponent = function MessageInput(
               style={{
                 fontFamily: typography.fonts.body,
                 fontSize: typography.sizes.sm,
-                color: TEXT_SECONDARY,
+                color: colors.text.secondary,
                 lineHeight: 17,
               }}
               numberOfLines={1}
@@ -679,7 +688,7 @@ const MessageInputComponent = function MessageInput(
               marginLeft: 8,
             })}
           >
-            <MaterialIcons name="close" size={16} color={TEXT_SECONDARY} />
+            <MaterialIcons name="close" size={16} color={colors.text.secondary} />
           </Pressable>
         </Animated.View>
       ) : null}
@@ -737,7 +746,7 @@ const MessageInputComponent = function MessageInput(
             value={text}
             onChangeText={handleTextChange}
             placeholder={pendingPhoto ? 'Add a caption…' : 'Message'}
-            placeholderTextColor={TEXT_MUTED}
+            placeholderTextColor={colors.text.tertiary}
             multiline
             scrollEnabled
             maxLength={pendingPhoto ? MAX_CHAT_IMAGE_CAPTION_LENGTH : 1000}
@@ -792,7 +801,7 @@ const MessageInputComponent = function MessageInput(
 export const MessageInput = memo(React.forwardRef(MessageInputComponent))
 
 // Static styles extracted from render to avoid new object allocations per frame.
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   composerPill: {
     backgroundColor: colors.surface.cream,
     borderRadius: radius.xl,
@@ -864,7 +873,7 @@ const styles = StyleSheet.create({
     width: 36,
   },
   textInput: {
-    color: TEXT_PRIMARY,
+    color: colors.text.primary,
     fontFamily: typography.fonts.body,
     fontSize: typography.sizes.md,
     lineHeight: 21,
@@ -877,4 +886,4 @@ const styles = StyleSheet.create({
   textInputWithCounter: {
     paddingBottom: 18,
   },
-})
+}))

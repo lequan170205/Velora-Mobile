@@ -2,14 +2,12 @@ import { MaterialIcons } from '@expo/vector-icons'
 import { isAxiosError } from 'axios'
 import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -35,7 +33,9 @@ import { useAuthStore } from '@/stores/authStore'
 import type { Reel, ReelVisibility } from '@/types/reel.types'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
-import { colors, typography } from '../../../src/constants/theme'
+import { ThemedStatusBar } from '../../../src/components/base/ThemedStatusBar'
+import { typography } from '../../../src/constants/theme'
+import { createThemedStyles, useThemeColors } from '../../../src/hooks/useThemeColors'
 
 import type { RenderItemParams } from 'react-native-draggable-flatlist'
 
@@ -69,6 +69,9 @@ const errorMessage = (error: unknown, fallback: string) =>
   fallback
 
 export default function ManageReelSeriesScreen() {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const insets = useSafeAreaInsets()
   const userId = useAuthStore((state) => state.user?.id)
   const params = useLocalSearchParams<{ id?: string | string[]; openPicker?: string }>()
@@ -255,7 +258,7 @@ export default function ManageReelSeriesScreen() {
               />
             ) : (
               <View style={styles.thumbnailPlaceholder}>
-                <MaterialIcons name="movie" size={20} color="rgba(46,36,30,0.36)" />
+                <MaterialIcons name="movie" size={20} color={colors.reel.inkFaint} />
               </View>
             )}
           </View>
@@ -312,7 +315,7 @@ export default function ManageReelSeriesScreen() {
   if (isPending) {
     return (
       <View className="flex-1 items-center justify-center bg-reel-canvas">
-        <StatusBar style="dark" />
+        <ThemedStatusBar />
         <ActivityIndicator color={colors.reel.accent} />
       </View>
     )
@@ -321,8 +324,8 @@ export default function ManageReelSeriesScreen() {
   if (isError || !series) {
     return (
       <View className="flex-1 items-center justify-center bg-reel-canvas px-6">
-        <StatusBar style="dark" />
-        <View className="items-center rounded-[28px] bg-white px-6 py-7">
+        <ThemedStatusBar />
+        <View className="items-center rounded-[28px] bg-reel-card px-6 py-7">
           <MaterialIcons name="error-outline" size={32} color={colors.brand.tertiary} />
           <Text className="mt-4 font-heading text-xl" style={{ color: colors.reel.ink }}>
             Series unavailable
@@ -349,8 +352,8 @@ export default function ManageReelSeriesScreen() {
   if (!isOwner) {
     return (
       <View className="flex-1 items-center justify-center bg-reel-canvas px-6">
-        <StatusBar style="dark" />
-        <View className="items-center rounded-[28px] bg-white px-6 py-7">
+        <ThemedStatusBar />
+        <View className="items-center rounded-[28px] bg-reel-card px-6 py-7">
           <MaterialIcons name="lock-outline" size={32} color={colors.brand.tertiary} />
           <Text className="mt-4 font-heading text-xl" style={{ color: colors.reel.ink }}>
             Owner controls only
@@ -379,7 +382,7 @@ export default function ManageReelSeriesScreen() {
       className="flex-1 bg-reel-canvas"
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
       <View
         className="flex-1 px-5"
         style={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom + 12, 12) }}
@@ -406,7 +409,7 @@ export default function ManageReelSeriesScreen() {
         </View>
 
         {/* Segmented Tab Switcher */}
-        <View className="mt-2.5 flex-row rounded-full bg-white/80 p-1 border border-[#EBE5DF]">
+        <View className="mt-2.5 flex-row rounded-full bg-reel-card/80 p-1 border border-reel-hairline">
           <TouchableOpacity
             accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === 'episodes' }}
@@ -461,7 +464,7 @@ export default function ManageReelSeriesScreen() {
           showsVerticalScrollIndicator={false}
         >
           {activeTab === 'episodes' ? (
-            <View className="rounded-[28px] bg-white p-4">
+            <View className="rounded-[28px] bg-reel-card p-4">
               <View className="flex-row items-center justify-between">
                 <View>
                   <Text className="font-heading text-lg" style={{ color: colors.reel.ink }}>
@@ -495,7 +498,7 @@ export default function ManageReelSeriesScreen() {
 
               {orderedReels.length === 0 ? (
                 <View className="mt-4 items-center rounded-[22px] bg-reel-canvas px-5 py-7">
-                  <MaterialIcons name="video-library" size={28} color="rgba(46,36,30,0.36)" />
+                  <MaterialIcons name="video-library" size={28} color={colors.reel.inkFaint} />
                   <Text
                     className="font-sans mt-3"
                     style={{ color: colors.reel.ink, fontFamily: typography.fonts.bodyBold }}
@@ -564,7 +567,7 @@ export default function ManageReelSeriesScreen() {
             </View>
           ) : (
             <>
-              <View className="rounded-[28px] bg-white p-4">
+              <View className="rounded-[28px] bg-reel-card p-4">
                 <Text className="font-heading text-lg" style={{ color: colors.reel.ink }}>
                   Details
                 </Text>
@@ -670,7 +673,7 @@ export default function ManageReelSeriesScreen() {
                 </TouchableOpacity>
               </View>
 
-              <View className="mt-3 rounded-[28px] bg-white p-4">
+              <View className="mt-3 rounded-[28px] bg-reel-card p-4">
                 <Text className="font-heading text-lg" style={{ color: colors.reel.ink }}>
                   Series controls
                 </Text>
@@ -691,7 +694,7 @@ export default function ManageReelSeriesScreen() {
                 </TouchableOpacity>
                 <Text
                   className="font-sans mt-2 text-center text-xs2"
-                  style={{ color: 'rgba(46,36,30,0.54)' }}
+                  style={{ color: colors.reel.inkSecondary }}
                 >
                   Reels stay published; only the Series is removed.
                 </Text>
@@ -712,7 +715,7 @@ export default function ManageReelSeriesScreen() {
   )
 }
 
-const styles = (StyleSheet?.create ?? (<T extends Record<string, unknown>>(s: T): T => s))({
+const useStyles = createThemedStyles((colors) => ({
   episodeCard: {
     alignItems: 'center',
     backgroundColor: colors.reel.canvas,
@@ -724,10 +727,10 @@ const styles = (StyleSheet?.create ?? (<T extends Record<string, unknown>>(s: T)
     padding: 12,
   },
   episodeCardActive: {
-    backgroundColor: colors.bg.primary,
+    backgroundColor: colors.reel.card,
     borderColor: 'rgba(255, 122, 69, 0.35)',
     elevation: 6,
-    shadowColor: colors.reel.ink,
+    shadowColor: colors.media.stage,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
@@ -743,7 +746,7 @@ const styles = (StyleSheet?.create ?? (<T extends Record<string, unknown>>(s: T)
   },
   removeButton: {
     alignItems: 'center',
-    backgroundColor: colors.bg.primary,
+    backgroundColor: colors.reel.card,
     borderRadius: 15,
     height: 44,
     justifyContent: 'center',
@@ -755,7 +758,7 @@ const styles = (StyleSheet?.create ?? (<T extends Record<string, unknown>>(s: T)
     width: 48,
   },
   thumbnailContainer: {
-    backgroundColor: colors.bg.primary,
+    backgroundColor: colors.reel.card,
     borderRadius: 14,
     height: 64,
     overflow: 'hidden',
@@ -766,4 +769,4 @@ const styles = (StyleSheet?.create ?? (<T extends Record<string, unknown>>(s: T)
     flex: 1,
     justifyContent: 'center',
   },
-})
+}))

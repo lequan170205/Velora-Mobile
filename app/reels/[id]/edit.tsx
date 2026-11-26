@@ -1,7 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -37,7 +36,9 @@ import type {
 } from '@/types/reel.types'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
-import { colors, typography } from '../../../src/constants/theme'
+import { ThemedStatusBar } from '../../../src/components/base/ThemedStatusBar'
+import { typography } from '../../../src/constants/theme'
+import { useThemeColors } from '../../../src/hooks/useThemeColors'
 
 const buildCaptionValue = (description?: string, tags: string[] = []) => {
   const tagLine = tags
@@ -50,6 +51,8 @@ const buildCaptionValue = (description?: string, tags: string[] = []) => {
 }
 
 export default function EditReelDetailsScreen() {
+  const colors = useThemeColors()
+
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { id } = useLocalSearchParams<{ id?: string | string[] }>()
@@ -238,7 +241,7 @@ export default function EditReelDetailsScreen() {
   if (isPending) {
     return (
       <View className="flex-1 items-center justify-center bg-reel-canvas">
-        <StatusBar style="dark" />
+        <ThemedStatusBar />
         <ActivityIndicator color={colors.reel.accent} />
       </View>
     )
@@ -247,8 +250,8 @@ export default function EditReelDetailsScreen() {
   if (isError || !reel) {
     return (
       <View className="flex-1 items-center justify-center bg-reel-canvas px-6">
-        <StatusBar style="dark" />
-        <View className="items-center rounded-[28px] bg-white px-6 py-7">
+        <ThemedStatusBar />
+        <View className="items-center rounded-[28px] bg-reel-card px-6 py-7">
           <MaterialIcons name="error-outline" size={32} color={colors.brand.tertiary} />
           <Text className="mt-4 font-heading text-xl" style={{ color: colors.reel.ink }}>
             Reel unavailable
@@ -280,7 +283,7 @@ export default function EditReelDetailsScreen() {
       className="flex-1 bg-reel-canvas"
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
       <View
         className="flex-1 px-5"
         style={{
@@ -327,7 +330,7 @@ export default function EditReelDetailsScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className="rounded-[28px] bg-white p-3">
+          <View className="rounded-[28px] bg-reel-card p-3">
             <View className="flex-row items-center">
               <View className="overflow-hidden rounded-[18px] border border-reel-border bg-reel-canvas">
                 {reel.thumbnailUrl ? (
@@ -361,7 +364,7 @@ export default function EditReelDetailsScreen() {
             </View>
           </View>
 
-          <View className="mt-3 rounded-[28px] bg-white px-4 py-4">
+          <View className="mt-3 rounded-[28px] bg-reel-card px-4 py-4">
             <View className="flex-row items-center justify-between">
               <Text className="font-heading text-lg" style={{ color: colors.reel.ink }}>
                 Details
@@ -369,7 +372,7 @@ export default function EditReelDetailsScreen() {
               <Text
                 style={{
                   fontFamily: typography.fonts.body,
-                  color: 'rgba(46,36,30,0.48)',
+                  color: colors.reel.inkMuted,
                   fontSize: 12,
                 }}
               >
@@ -391,7 +394,7 @@ export default function EditReelDetailsScreen() {
                 className="mt-1 text-[14px]"
                 style={{ color: colors.reel.ink, padding: 0 }}
                 placeholder="Name this reel"
-                placeholderTextColor="rgba(46,36,30,0.38)"
+                placeholderTextColor={colors.reel.inkFaint}
                 value={title}
                 onChangeText={setTitle}
                 editable={!isBusy}
@@ -413,7 +416,7 @@ export default function EditReelDetailsScreen() {
                 className="mt-2 min-h-[136px] text-base2"
                 style={{ color: colors.reel.ink, padding: 0 }}
                 placeholder="Write a caption and add hashtags like #velora"
-                placeholderTextColor="rgba(46,36,30,0.38)"
+                placeholderTextColor={colors.reel.inkFaint}
                 multiline
                 value={caption}
                 onChangeText={setCaption}
@@ -424,7 +427,7 @@ export default function EditReelDetailsScreen() {
             </View>
           </View>
 
-          <View className="mt-3 rounded-[28px] bg-white px-4 py-4">
+          <View className="mt-3 rounded-[28px] bg-reel-card px-4 py-4">
             <Text className="font-heading text-lg" style={{ color: colors.reel.ink }}>
               Series
             </Text>
@@ -436,7 +439,7 @@ export default function EditReelDetailsScreen() {
               disabled={isBusy}
               onPress={() => seriesSheetRef.current?.present()}
             >
-              <View className="h-11 w-11 items-center justify-center rounded-[16px] bg-white">
+              <View className="h-11 w-11 items-center justify-center rounded-[16px] bg-reel-card">
                 <MaterialIcons
                   name={reel.series ? 'video-library' : 'playlist-add'}
                   size={21}
@@ -462,12 +465,12 @@ export default function EditReelDetailsScreen() {
               {isUpdatingSeries ? (
                 <ActivityIndicator color={colors.reel.accent} size="small" />
               ) : (
-                <MaterialIcons name="chevron-right" size={21} color="rgba(46,36,30,0.42)" />
+                <MaterialIcons name="chevron-right" size={21} color={colors.reel.inkMuted} />
               )}
             </TouchableOpacity>
           </View>
 
-          <View className="mt-3 rounded-[28px] bg-white px-4 py-4">
+          <View className="mt-3 rounded-[28px] bg-reel-card px-4 py-4">
             <Text className="font-heading text-lg" style={{ color: colors.reel.ink }}>
               Visibility
             </Text>

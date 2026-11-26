@@ -49,7 +49,7 @@ test('reels viewer keeps the original text tabs and capture controls', () => {
   assert.match(reelCreatorSharedUi, /active \? 'bg-white' : 'bg-white\/10'/)
   assert.match(
     reelCreatorSharedUi,
-    /color: active \? colors\.media\.surface : 'rgba\(255,255,255,0\.86\)'/,
+    /color: active \? (?:fixedColors|colors)\.media\.surface : 'rgba\(255,255,255,0\.86\)'/,
   )
   assert.match(reelCreatorSharedUi, /'bg-white\/10'/)
   assert.match(

@@ -13,7 +13,6 @@ import {
   Alert,
   Platform,
   Share,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -21,9 +20,9 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors } from '../../constants/theme'
 import { useConversations } from '../../hooks/useConversations'
 import { useCreateReelShareLink, useShareReel } from '../../hooks/useReels'
+import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
 import { getInitials } from '../../lib/profile'
 import { useAuthStore } from '../../stores/authStore'
 import { useChatStore } from '../../stores/chatStore'
@@ -109,6 +108,9 @@ const conversationIncludesBot = (conversation: Conversation) =>
   Boolean(conversation.participants?.some(isBotParticipant))
 
 export function ReelShareSheet({ visible, reel, onClose }: ReelShareSheetProps) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
   const sheetRef = useRef<BottomSheetModal | null>(null)
@@ -353,7 +355,7 @@ export function ReelShareSheet({ visible, reel, onClose }: ReelShareSheetProps) 
                         style={{ width: 44, height: 44, borderRadius: 22 }}
                       />
                     ) : (
-                      <View className="h-11 w-11 items-center justify-center rounded-full bg-white">
+                      <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-card">
                         <Text className="font-heading text-sm text-text-primary">{initials}</Text>
                       </View>
                     )}
@@ -386,7 +388,7 @@ export function ReelShareSheet({ visible, reel, onClose }: ReelShareSheetProps) 
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   handleIndicator: {
     backgroundColor: colors.border.strong,
     borderRadius: 9999,
@@ -394,7 +396,7 @@ const styles = StyleSheet.create({
     width: 56,
   },
   sheetBackground: {
-    backgroundColor: colors.bg.primary,
+    backgroundColor: colors.surface.modal,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     elevation: 18,
@@ -403,4 +405,4 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 24,
   },
-})
+}))

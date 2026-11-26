@@ -1,6 +1,7 @@
 import React from 'react'
 import { Platform, Pressable } from 'react-native'
 
+import { useIsDarkTheme } from '../../hooks/useThemeColors'
 import { cn } from '../../lib/cn'
 
 import type {
@@ -27,8 +28,13 @@ const DEFAULT_PRESS_RETENTION_OFFSET: Insets = {
 
 type AppRippleConfig = Exclude<PressableProps['android_ripple'], null | undefined>
 
-const DEFAULT_ANDROID_RIPPLE: AppRippleConfig = {
+const LIGHT_ANDROID_RIPPLE: AppRippleConfig = {
   color: 'rgba(22,22,22,0.08)',
+  borderless: false,
+}
+
+const DARK_ANDROID_RIPPLE: AppRippleConfig = {
+  color: 'rgba(255,255,255,0.12)',
   borderless: false,
 }
 
@@ -57,12 +63,15 @@ export const AppPressable = React.forwardRef<NativePressableRef, AppPressablePro
     },
     ref,
   ) => {
+    const isDark = useIsDarkTheme()
     const [isHovered, setIsHovered] = React.useState(false)
     const [isPressed, setIsPressed] = React.useState(false)
     const resolvedRipple =
       Platform.OS === 'android' && !disabled
         ? android_ripple === undefined
-          ? DEFAULT_ANDROID_RIPPLE
+          ? isDark
+            ? DARK_ANDROID_RIPPLE
+            : LIGHT_ANDROID_RIPPLE
           : android_ripple
         : undefined
 

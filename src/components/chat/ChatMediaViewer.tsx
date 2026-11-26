@@ -27,7 +27,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import { colors, radius, typography } from '../../constants/theme'
+import { colors, lightColors, radius, typography } from '../../constants/theme'
 import { formatDurationLabel } from '../../lib/reels'
 import { AppVideoPlayer } from '../video/AppVideoPlayer'
 
@@ -1114,7 +1114,7 @@ const styles = StyleSheet.create({
   },
   senderAvatar: {
     alignItems: 'center',
-    backgroundColor: colors.surface.accent,
+    backgroundColor: lightColors.surface.accent,
     borderRadius: 17,
     flexShrink: 0,
     height: 34,

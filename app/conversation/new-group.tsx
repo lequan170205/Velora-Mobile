@@ -19,8 +19,8 @@ import { ChatAvatar } from '../../src/components/chat/ChatAvatar'
 import { AppSearchBar } from '../../src/components/common/AppSearchBar'
 import { SafeTouchableOpacity } from '../../src/components/common/SafeTouchableOpacity'
 import { queryKeys } from '../../src/constants/queryKeys'
-import { colors } from '../../src/constants/theme'
 import { useFriends } from '../../src/hooks/useFriends'
+import { useThemeColors } from '../../src/hooks/useThemeColors'
 import { normalizeSearchText } from '../../src/lib/searchText'
 
 import type { Conversation } from '../../src/types/conversation.types'
@@ -58,6 +58,8 @@ const FriendRowSkeleton = function FriendRowSkeleton({ delay }: { delay: number 
 }
 
 export default function NewGroupScreen() {
+  const colors = useThemeColors()
+
   const router = useRouter()
   const queryClient = useQueryClient()
   const { data: friends = [], isLoading, isError, refetch } = useFriends()

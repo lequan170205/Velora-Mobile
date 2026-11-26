@@ -13,7 +13,7 @@ import { Gesture, GestureDetector, Pressable } from 'react-native-gesture-handle
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import { colors, typography } from '../../constants/theme'
+import { colors, lightColors, typography } from '../../constants/theme'
 import { ReelVideo } from '../reels/ReelVideo'
 
 import { VideoProgressBar } from './VideoProgressBar'
@@ -692,7 +692,8 @@ const styles = StyleSheet.create({
   },
   playButton: {
     alignItems: 'center',
-    backgroundColor: colors.bg.frost,
+    // Sits on video, so it keeps the light frost in both themes.
+    backgroundColor: lightColors.bg.frost,
     borderRadius: 999,
     height: 68,
     justifyContent: 'center',

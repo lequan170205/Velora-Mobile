@@ -8,11 +8,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { OfflineNetworkToggle } from '@/components/dev/OfflineNetworkToggle'
 
+import { AppearancePicker } from '../src/components/settings/AppearancePicker'
 import { openLegalPage, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../src/constants/legal'
 import { queryKeys } from '../src/constants/queryKeys'
-import { colors } from '../src/constants/theme'
 import { resetLocalDatabase } from '../src/database/DatabaseManager'
 import { useReelSavingMode } from '../src/hooks/useReelSavingMode'
+import { useThemeColors } from '../src/hooks/useThemeColors'
 import {
   AI_PROVIDER_NAME,
   grantAiDataConsent,
@@ -71,7 +72,9 @@ function SettingsActionRow({
   onPress: () => void
   showsChevron?: boolean
 }) {
-  const iconBackground = isDestructive ? 'bg-[#FFF1EE]' : 'bg-white'
+  const colors = useThemeColors()
+
+  const iconBackground = isDestructive ? 'bg-surface-error' : 'bg-surface-card'
   const labelClassName = isDestructive
     ? 'font-medium text-md text-status-error'
     : 'font-medium text-md text-text-primary'
@@ -125,9 +128,11 @@ function SettingsToggleRow({
   onValueChange: (nextValue: boolean) => void
   value: boolean
 }) {
+  const colors = useThemeColors()
+
   return (
     <View className="min-h-[80px] flex-row items-center rounded-[24px] bg-surface-muted px-4 py-4">
-      <View className="h-12 w-12 items-center justify-center rounded-full bg-white">
+      <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-card">
         <MaterialIcons name={icon} size={20} color={colors.text.primary} />
       </View>
       <View className="ml-3 flex-1 pr-4">
@@ -149,6 +154,8 @@ function SettingsToggleRow({
 }
 
 export default function SettingsScreen() {
+  const colors = useThemeColors()
+
   const router = useRouter()
   const queryClient = useQueryClient()
   const insets = useSafeAreaInsets()
@@ -416,7 +423,10 @@ export default function SettingsScreen() {
           className="absolute inset-x-0 z-20 items-center"
           style={{ top: insets.top + 8 }}
         >
-          <View className="rounded-full px-4 py-2" style={{ backgroundColor: colors.text.primary }}>
+          <View
+            className="rounded-full px-4 py-2"
+            style={{ backgroundColor: colors.surface.toast }}
+          >
             <Text className="font-sans text-sm2 text-white">{feedbackMessage}</Text>
           </View>
         </View>
@@ -455,6 +465,10 @@ export default function SettingsScreen() {
             onPress={() => router.push('/account')}
             showsChevron
           />
+        </SettingsSection>
+
+        <SettingsSection title="Appearance">
+          <AppearancePicker />
         </SettingsSection>
 
         <SettingsSection title="Privacy">

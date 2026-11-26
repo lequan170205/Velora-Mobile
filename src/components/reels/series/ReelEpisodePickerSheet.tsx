@@ -19,8 +19,9 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors, typography } from '../../../constants/theme'
+import { lightColors, typography } from '../../../constants/theme'
 import { useAddReelToSeries, useReelSeriesCandidates } from '../../../hooks/useReels'
+import { createThemedStyles, useThemeColors } from '../../../hooks/useThemeColors'
 
 import type { Reel } from '../../../types/reel.types'
 
@@ -40,6 +41,9 @@ export function ReelEpisodePickerSheet({
   seriesId,
   onEpisodesAdded,
 }: ReelEpisodePickerSheetProps) {
+  const colors = useThemeColors()
+  const styles = useStyles()
+
   const insets = useSafeAreaInsets()
   const { width: windowWidth } = useWindowDimensions()
   const addReels = useAddReelToSeries()
@@ -132,7 +136,7 @@ export function ReelEpisodePickerSheet({
           <TouchableOpacity
             accessibilityLabel="Close episode picker"
             accessibilityRole="button"
-            className="h-9 w-9 items-center justify-center rounded-full bg-[#EFECE8]"
+            className="h-9 w-9 items-center justify-center rounded-full bg-reel-skeleton"
             disabled={isSubmitting}
             onPress={() => sheetRef.current?.dismiss()}
           >
@@ -158,7 +162,7 @@ export function ReelEpisodePickerSheet({
         ) : candidateReels.length === 0 ? (
           <View className="flex-1 items-center justify-center py-12">
             <View className="h-14 w-14 items-center justify-center rounded-full bg-reel-canvas">
-              <MaterialIcons name="video-library" size={28} color="rgba(46,36,30,0.36)" />
+              <MaterialIcons name="video-library" size={28} color={colors.reel.inkFaint} />
             </View>
             <Text className="mt-3 text-sm2 font-bold text-text-primary">No reels available</Text>
             <Text className="font-sans mt-1 px-6 text-center text-xs2 text-text-secondary">
@@ -198,7 +202,7 @@ export function ReelEpisodePickerSheet({
                       />
                     ) : (
                       <View key="no-thumb" style={styles.placeholder}>
-                        <MaterialIcons name="movie" size={24} color="#6F6861" />
+                        <MaterialIcons name="movie" size={24} color={colors.text.warm} />
                       </View>
                     )}
 
@@ -262,12 +266,12 @@ export function ReelEpisodePickerSheet({
                 <MaterialIcons
                   name="add"
                   size={18}
-                  color={selectedIds.length > 0 ? colors.text.inverse : '#A89D94'}
+                  color={selectedIds.length > 0 ? colors.text.inverse : colors.reel.inkMuted}
                 />
                 <Text
                   style={[
                     styles.footerButtonText,
-                    { color: selectedIds.length > 0 ? colors.text.inverse : '#A89D94' },
+                    { color: selectedIds.length > 0 ? colors.text.inverse : colors.reel.inkMuted },
                   ]}
                 >
                   {selectedIds.length === 0
@@ -283,7 +287,7 @@ export function ReelEpisodePickerSheet({
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   badgeAnchor: {
     position: 'absolute',
     right: 6,
@@ -330,13 +334,13 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   footerContainer: {
-    backgroundColor: colors.bg.primary,
-    borderTopColor: '#EFE9E2',
+    backgroundColor: colors.surface.modal,
+    borderTopColor: colors.reel.hairline,
     borderTopWidth: 1,
     paddingTop: 12,
   },
   handleIndicator: {
-    backgroundColor: '#D9D3CC',
+    backgroundColor: colors.reel.handle,
     width: 52,
   },
   image: {
@@ -361,7 +365,7 @@ const styles = StyleSheet.create({
     width: 24,
   },
   sheetBackground: {
-    backgroundColor: colors.bg.primary,
+    backgroundColor: colors.surface.modal,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
   },
@@ -385,10 +389,11 @@ const styles = StyleSheet.create({
   },
   unselectedBadge: {
     backgroundColor: 'rgba(0, 0, 0, 0.35)',
-    borderColor: colors.bg.frost,
+    // Ring around a badge on a thumbnail: white in both themes.
+    borderColor: lightColors.bg.frost,
     borderRadius: 12,
     borderWidth: 2,
     height: 24,
     width: 24,
   },
-})
+}))

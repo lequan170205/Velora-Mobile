@@ -5,9 +5,10 @@ import React, { useCallback, useMemo } from 'react'
 import { ActivityIndicator, Alert, FlatList, Pressable, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors } from '../src/constants/theme'
+import { colors as fixedColors } from '../src/constants/theme'
 import { useUnblockUser } from '../src/hooks/useFriendMutations'
 import { useBlockedUsersInfiniteQuery } from '../src/hooks/useFriends'
+import { useThemeColors } from '../src/hooks/useThemeColors'
 import { getInitials } from '../src/lib/profile'
 
 import type { BlockedUserSummary } from '../src/types/friend.types'
@@ -41,7 +42,7 @@ function EmptyState() {
   return (
     <View className="items-center px-8 pt-20">
       <View className="h-14 w-14 items-center justify-center rounded-full bg-brand-soft">
-        <MaterialIcons name="block" size={26} color={colors.brand.tertiary} />
+        <MaterialIcons name="block" size={26} color={fixedColors.brand.tertiary} />
       </View>
       <Text className="mt-4 font-heading text-lg text-text-primary">No blocked accounts</Text>
       <Text className="font-sans mt-2 text-center text-sm2 text-text-secondary">
@@ -52,6 +53,8 @@ function EmptyState() {
 }
 
 export default function BlockedAccountsScreen() {
+  const colors = useThemeColors()
+
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const blockedUsersQuery = useBlockedUsersInfiniteQuery()
@@ -119,7 +122,7 @@ export default function BlockedAccountsScreen() {
         </View>
       )
     },
-    [confirmUnblock, unblockUser.isPending, unblockUser.variables],
+    [colors, confirmUnblock, unblockUser.isPending, unblockUser.variables],
   )
 
   const loadMore = useCallback(() => {

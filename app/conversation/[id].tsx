@@ -21,7 +21,6 @@ import { ConversationMessageRow } from '../../src/components/chat/conversation/C
 import { GroupCallInviteSheet } from '../../src/components/chat/conversation/GroupCallInviteSheet'
 import { MessageContextMenu } from '../../src/components/chat/MessageContextMenu'
 import { MessageInput } from '../../src/components/chat/MessageInput'
-import { colors } from '../../src/constants/theme'
 import {
   type ConversationComposerTimelineActions,
   useConversationComposerRuntime,
@@ -36,6 +35,7 @@ import { useConversationSessionRuntime } from '../../src/hooks/conversation/useC
 import { useConversationTimelineController } from '../../src/hooks/conversation/useConversationTimelineController'
 import { useAiDataConsentGate } from '../../src/hooks/useAiDataConsentGate'
 import { useSustainedFlag } from '../../src/hooks/useSustainedFlag'
+import { useIsDarkTheme, useThemeColors } from '../../src/hooks/useThemeColors'
 import { safeCallErrorCode } from '../../src/lib/call/callDebug'
 import { groupWinnerAction } from '../../src/lib/call/groupWinnerAction'
 import {
@@ -66,6 +66,9 @@ const RECONNECTING_BANNER_DELAY_MS = 3000
 const ignoreSend = () => undefined
 
 export default function ChatScreen() {
+  const isDark = useIsDarkTheme()
+  const colors = useThemeColors()
+
   const { id } = useLocalSearchParams<{ id: string }>()
   const conversationId = id as string
   const router = useRouter()
@@ -673,13 +676,15 @@ export default function ChatScreen() {
                           <View style={{ borderRadius: 24, overflow: 'hidden' }}>
                             <BlurView
                               intensity={65}
-                              tint="light"
+                              tint={isDark ? 'dark' : 'light'}
                               style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 paddingHorizontal: 14,
                                 paddingVertical: 8,
-                                backgroundColor: 'rgba(255, 255, 255, 0.4)',
+                                backgroundColor: isDark
+                                  ? 'rgba(28, 26, 24, 0.5)'
+                                  : 'rgba(255, 255, 255, 0.4)',
                               }}
                             >
                               <ActivityIndicator size="small" color={colors.brand.primary} />

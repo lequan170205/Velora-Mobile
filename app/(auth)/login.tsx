@@ -29,7 +29,7 @@ import { AuthPrimaryButton } from '../../src/components/auth/AuthPrimaryButton'
 import { AppPressable } from '../../src/components/base/AppPressable'
 import { ShortFormScreen } from '../../src/components/base/ShortFormScreen'
 import { GoogleIcon } from '../../src/components/ui/GoogleIcon'
-import { colors } from '../../src/constants/theme'
+import { useThemeColors } from '../../src/hooks/useThemeColors'
 import {
   resolvePasswordLoginError,
   resolveSocialLoginHttpError,
@@ -52,6 +52,8 @@ const FORM_ENTERING = FadeInDown.duration(240)
 const ERROR_ENTERING = FadeIn.duration(170).easing(EASE_OUT).reduceMotion(ReduceMotion.System)
 
 export default function LoginScreen() {
+  const colors = useThemeColors()
+
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ email?: string }>()
   const emailInputRef = useRef<TextInput>(null)
@@ -352,7 +354,7 @@ export default function LoginScreen() {
               </View>
 
               <AppPressable
-                className="flex-row items-center justify-center rounded-full border border-border-warm-soft bg-white px-4 min-h-14 py-3"
+                className="flex-row items-center justify-center rounded-full border border-border-warm-soft bg-surface-card px-4 min-h-14 py-3"
                 onPress={handleGoogleLogin}
                 disabled={isLoading || isSocialBusy}
                 activeOpacity={0.8}
@@ -391,7 +393,7 @@ export default function LoginScreen() {
                 // sign-in options read as one set. Apple's guidelines allow a custom button
                 // with the Apple logo, black fill and white "Continue with Apple" text.
                 <AppPressable
-                  className="mt-3 flex-row items-center justify-center rounded-full bg-black px-4 min-h-14 py-3"
+                  className="mt-3 flex-row items-center justify-center rounded-full bg-surface-inverse px-4 min-h-14 py-3"
                   onPress={handleAppleLogin}
                   disabled={isLoading || isSocialBusy}
                   activeOpacity={0.8}
@@ -403,12 +405,12 @@ export default function LoginScreen() {
                   }}
                 >
                   {isAppleLoading ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator size="small" color={colors.text.onInverse} />
                   ) : (
-                    <Ionicons name="logo-apple" size={23} color="#FFFFFF" />
+                    <Ionicons name="logo-apple" size={23} color={colors.text.onInverse} />
                   )}
                   <Text
-                    className="ml-3 text-center text-md font-semibold text-white"
+                    className="ml-3 text-center text-md font-semibold text-text-on-inverse"
                     style={{ flexShrink: 1 }}
                   >
                     Continue with Apple

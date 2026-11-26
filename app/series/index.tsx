@@ -2,7 +2,6 @@ import { MaterialIcons } from '@expo/vector-icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import React, { useCallback, useMemo, useRef } from 'react'
 import {
   ActivityIndicator,
@@ -26,8 +25,10 @@ import { useAuthStore } from '@/stores/authStore'
 import type { ReelSeriesListItem } from '@/types/reel.types'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
-import { colors, typography } from '../../src/constants/theme'
+import { ThemedStatusBar } from '../../src/components/base/ThemedStatusBar'
+import { typography } from '../../src/constants/theme'
 import { useManualRefresh } from '../../src/hooks/useManualRefresh'
+import { useThemeColors } from '../../src/hooks/useThemeColors'
 
 const visibilityLabel = (visibility: ReelSeriesListItem['visibility']) =>
   visibility === 'friends' ? 'Friends' : visibility === 'private' ? 'Private' : 'Public'
@@ -38,6 +39,8 @@ const getErrorMessage = (error: unknown) =>
   'Velora could not create this series.'
 
 export default function OwnedReelSeriesScreen() {
+  const colors = useThemeColors()
+
   const router = useRouter()
   const queryClient = useQueryClient()
   const viewerId = useAuthStore((state) => state.user?.id ?? 'anonymous')
@@ -64,7 +67,7 @@ export default function OwnedReelSeriesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-reel-canvas" edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
       <View className="flex-1 px-5 pt-2">
         <View className="min-h-[56px] justify-center">
           <View className="absolute left-0 z-10">
@@ -122,7 +125,7 @@ export default function OwnedReelSeriesScreen() {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${item.title}`}
-                className="mb-3 flex-row items-center rounded-[28px] bg-white p-3"
+                className="mb-3 flex-row items-center rounded-[28px] bg-reel-card p-3"
                 activeOpacity={0.84}
                 onPress={() => openSeries(item)}
               >
@@ -135,7 +138,7 @@ export default function OwnedReelSeriesScreen() {
                     />
                   ) : (
                     <View className="flex-1 items-center justify-center">
-                      <MaterialIcons name="video-library" size={26} color="rgba(46,36,30,0.34)" />
+                      <MaterialIcons name="video-library" size={26} color={colors.reel.inkFaint} />
                     </View>
                   )}
                 </View>
@@ -164,7 +167,7 @@ export default function OwnedReelSeriesScreen() {
                     </Text>
                   ) : null}
                 </View>
-                <MaterialIcons name="chevron-right" size={23} color="rgba(46,36,30,0.34)" />
+                <MaterialIcons name="chevron-right" size={23} color={colors.reel.inkFaint} />
               </TouchableOpacity>
             )
           }}
@@ -180,7 +183,7 @@ export default function OwnedReelSeriesScreen() {
                 </Text>
               </View>
             ) : isError ? (
-              <View className="flex-1 items-center justify-center rounded-[28px] bg-white px-6 py-8">
+              <View className="flex-1 items-center justify-center rounded-[28px] bg-reel-card px-6 py-8">
                 <MaterialIcons name="refresh" size={30} color={colors.brand.tertiary} />
                 <Text className="mt-3 font-heading text-lg" style={{ color: colors.reel.ink }}>
                   Could not load series
@@ -197,7 +200,7 @@ export default function OwnedReelSeriesScreen() {
                 </TouchableOpacity>
               </View>
             ) : (
-              <View className="flex-1 items-center justify-center rounded-[28px] bg-white px-6 py-8">
+              <View className="flex-1 items-center justify-center rounded-[28px] bg-reel-card px-6 py-8">
                 <View className="h-14 w-14 items-center justify-center rounded-[20px] bg-brand-soft">
                   <MaterialIcons name="video-library" size={27} color={colors.brand.tertiary} />
                 </View>
@@ -230,7 +233,7 @@ export default function OwnedReelSeriesScreen() {
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="Load more series"
-                className="mb-3 min-h-11 items-center justify-center rounded-full bg-white px-5"
+                className="mb-3 min-h-11 items-center justify-center rounded-full bg-reel-card px-5"
                 disabled={isFetchingNextPage}
                 onPress={() => void fetchNextPage()}
               >

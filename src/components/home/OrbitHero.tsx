@@ -12,7 +12,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-import { colors } from '../../constants/theme'
+import { colors as fixedColors } from '../../constants/theme'
+import { useIsDarkTheme, useThemeColors } from '../../hooks/useThemeColors'
 import { ChatAvatar } from '../chat/ChatAvatar'
 import { SafeTouchableOpacity } from '../common/SafeTouchableOpacity'
 
@@ -107,10 +108,10 @@ function Satellite({
               borderRadius: size / 2,
               borderWidth: 1.5,
               borderStyle: 'dashed',
-              borderColor: colors.brand.secondary,
+              borderColor: fixedColors.brand.secondary,
             }}
           >
-            <MaterialIcons name="add" size={size * 0.45} color={colors.brand.secondary} />
+            <MaterialIcons name="add" size={size * 0.45} color={fixedColors.brand.secondary} />
           </View>
         )}
       </SafeTouchableOpacity>
@@ -132,6 +133,9 @@ export function OrbitHero({
   userName: string
   userPicture?: string | null | undefined
 }) {
+  const isDark = useIsDarkTheme()
+  const colors = useThemeColors()
+
   const { width } = useWindowDimensions()
   const size = Math.min(width - 56, MAX_ORBIT_SIZE)
   const center = size / 2
@@ -171,8 +175,8 @@ export function OrbitHero({
 
   return (
     <View style={{ width: size, height: size }}>
-      {ring(radii.outer, 'rgba(255,244,236,0.45)')}
-      {ring(radii.inner, 'rgba(255,240,228,0.75)')}
+      {ring(radii.outer, isDark ? 'rgba(255,107,44,0.05)' : 'rgba(255,244,236,0.45)')}
+      {ring(radii.inner, isDark ? 'rgba(255,107,44,0.09)' : 'rgba(255,240,228,0.75)')}
 
       {(['outer', 'inner'] as const).map((orbit) => (
         <Animated.View
@@ -234,14 +238,14 @@ const styles = StyleSheet.create({
   centerWrap: {
     elevation: 8,
     position: 'absolute',
-    shadowColor: colors.brand.primary,
+    shadowColor: fixedColors.brand.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35,
     shadowRadius: 18,
   },
   lifted: {
     elevation: 4,
-    shadowColor: colors.brand.tertiary,
+    shadowColor: fixedColors.brand.tertiary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
     shadowRadius: 8,

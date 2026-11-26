@@ -21,8 +21,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AuthField } from '../src/components/auth/AuthField'
 import { ChatAvatar } from '../src/components/chat/ChatAvatar'
-import { colors } from '../src/constants/theme'
 import { useUpdateProfile } from '../src/hooks/useProfile'
+import { useThemeColors } from '../src/hooks/useThemeColors'
 import { useUsernameAvailability } from '../src/hooks/useUsernameAvailability'
 import { cn } from '../src/lib/cn'
 import {
@@ -112,6 +112,8 @@ const resolveProfileFieldErrors = (error: unknown): ProfileFieldErrors => {
 }
 
 export default function AccountScreen() {
+  const colors = useThemeColors()
+
   const router = useRouter()
   const navigation = useNavigation()
   const insets = useSafeAreaInsets()
@@ -360,13 +362,13 @@ export default function AccountScreen() {
           >
             <View className="flex-row items-center">
               <Pressable
-                className="h-11 w-11 items-center justify-center rounded-full border border-[#F1E3D7] bg-white"
+                className="h-11 w-11 items-center justify-center rounded-full border border-border-warm bg-surface-card"
                 disabled={isSaving}
                 onPress={() => {
                   closeAccountScreen()
                 }}
               >
-                <MaterialIcons name="arrow-back" size={22} color="#1C1C1E" />
+                <MaterialIcons name="arrow-back" size={22} color={colors.text.primary} />
               </Pressable>
 
               <View className="ml-4 flex-1">
@@ -434,11 +436,11 @@ export default function AccountScreen() {
           </ScrollView>
 
           <View
-            className="border-t border-border-light bg-white px-6 pt-4"
+            className="border-t border-border-light bg-bg-primary px-6 pt-4"
             style={{ paddingBottom: Math.max(insets.bottom, 20) + 8 }}
           >
             {fieldErrors.form ? (
-              <View className="mb-4 rounded-[18px] bg-[#FFE8E8] px-4 py-3">
+              <View className="mb-4 rounded-[18px] bg-surface-error px-4 py-3">
                 <Text className="text-center text-base2 font-medium text-status-error">
                   {fieldErrors.form}
                 </Text>
@@ -448,7 +450,7 @@ export default function AccountScreen() {
             <Pressable
               className={cn(
                 'h-[52px] items-center justify-center rounded-full',
-                saveDisabled ? 'bg-[#E8DED6]' : 'bg-brand',
+                saveDisabled ? 'bg-surface-disabled' : 'bg-brand',
               )}
               disabled={saveDisabled}
               onPress={() => {
