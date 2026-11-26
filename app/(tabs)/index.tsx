@@ -1,11 +1,10 @@
 import { MaterialIcons } from '@expo/vector-icons'
 import { useIsFocused } from '@react-navigation/native'
-import { FlashList } from '@shopify/flash-list'
+import { FlashList, type FlashListRef } from '@shopify/flash-list'
 import { useQueryClient } from '@tanstack/react-query'
-import { BlurView } from 'expo-blur'
 import { useRouter } from 'expo-router'
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { AppState, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, AppState, RefreshControl, View } from 'react-native'
 import Animated, {
   FadeInDown,
   ReduceMotion,
@@ -19,23 +18,41 @@ import Animated, {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AppPressable, AppText } from '../../src/components/base'
-import { ChatAvatar } from '../../src/components/chat/ChatAvatar'
 import { ConversationItem } from '../../src/components/chat/ConversationItem'
 import { AppSearchBar } from '../../src/components/common/AppSearchBar'
-import { SafeTouchableOpacity } from '../../src/components/common/SafeTouchableOpacity'
+import { FriendRequestBanner } from '../../src/components/home/FriendRequestBanner'
+import { HomeHeader } from '../../src/components/home/HomeHeader'
+import { InboxEmptyState } from '../../src/components/home/InboxEmptyState'
+import { InboxFilterChips } from '../../src/components/home/InboxFilterChips'
+import { PeopleRail } from '../../src/components/home/PeopleRail'
 import { getDockedTabBarHeight } from '../../src/components/navigation/CustomTabBar'
 import { colors } from '../../src/constants/theme'
+import { useBotChat } from '../../src/hooks/useBotChat'
 import { useConversationNavigation } from '../../src/hooks/useConversationNavigation'
 import { useConversations } from '../../src/hooks/useConversations'
+import { useSendFriendRequest } from '../../src/hooks/useFriendMutations'
+import { useFriends, useIncomingFriendRequests } from '../../src/hooks/useFriends'
+import { useManualRefresh } from '../../src/hooks/useManualRefresh'
 import {
   MESSAGE_CACHE_WARMUP_LIMIT,
   prefetchMessagesForConversations,
 } from '../../src/hooks/useMessages'
+import { useRecommendedUsers } from '../../src/hooks/useRecommendedUsers'
+import { useStartDirectChat } from '../../src/hooks/useStartDirectChat'
 import { getNextConversationPreviewRefreshAt } from '../../src/lib/conversationPreviewTime'
+import {
+  buildPeopleRail,
+  filterInboxConversations,
+  getGreeting,
+  getHeaderAction,
+  getInboxEmptyVariant,
+} from '../../src/lib/inboxHome'
 import { normalizeSearchText } from '../../src/lib/searchText'
 import { useSocket } from '../../src/providers/SocketProvider'
 import { useAuthStore } from '../../src/stores/authStore'
+import { useChatStore } from '../../src/stores/chatStore'
 
+import type { HomePerson, InboxFilter } from '../../src/lib/inboxHome'
 import type { ChatParticipant, Conversation } from '../../src/types/conversation.types'
 
 const SECTION_ENTERING = FadeInDown.springify()
@@ -43,63 +60,7 @@ const SECTION_ENTERING = FadeInDown.springify()
   .stiffness(170)
   .reduceMotion(ReduceMotion.System)
 const MAX_RELATIVE_TIME_DELAY_MS = 24 * 60 * 60 * 1000
-
-interface MatchSummary {
-  id: string
-  conversationId: string
-  name: string
-  picture?: string
-}
-
-function ConversationsHeader({
-  onCreateGroup,
-  onLayoutHeight,
-  topInset,
-}: {
-  onCreateGroup: () => void
-  onLayoutHeight?: (height: number) => void
-  topInset: number
-}) {
-  return (
-    <Animated.View
-      entering={SECTION_ENTERING}
-      onLayout={
-        onLayoutHeight ? (event) => onLayoutHeight(event.nativeEvent.layout.height) : undefined
-      }
-      className="flex-row items-end justify-between px-5 pb-3"
-      style={{
-        paddingTop: topInset + 6,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: colors.bg.glassBorder,
-      }}
-    >
-      {/* Same frost recipe as the docked tab bar so the list scrolls beneath
-          the header with no seam at the status bar. */}
-      <BlurView intensity={28} tint="light" pointerEvents="none" style={StyleSheet.absoluteFill} />
-      <View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg.frost }]}
-      />
-      <View>
-        <AppText className="text-xs2 font-semibold uppercase tracking-[1.8px] text-brand-text">
-          Velora
-        </AppText>
-        <AppText className="font-display text-[28px] leading-[34px] tracking-[-0.7px] text-text-primary">
-          Messages
-        </AppText>
-      </View>
-      <SafeTouchableOpacity
-        className="h-12 w-12 items-center justify-center overflow-hidden rounded-[18px] border border-brand-soft bg-surface-accent"
-        onPress={onCreateGroup}
-        activeOpacity={0.75}
-        accessibilityRole="button"
-        accessibilityLabel="Create group chat"
-      >
-        <MaterialIcons name="group-add" size={21} color={colors.brand.primary} />
-      </SafeTouchableOpacity>
-    </Animated.View>
-  )
-}
+const BOT_USER_ID = process.env.EXPO_PUBLIC_BOT_USER_ID
 
 const SkeletonRow = React.memo(function SkeletonRow({ delay }: { delay: number }) {
   const opacity = useSharedValue(1)
@@ -138,33 +99,49 @@ function ConversationListSkeleton() {
   )
 }
 
-function useMatches(conversations: Conversation[] | undefined): MatchSummary[] {
-  const { user } = useAuthStore()
-  const currentUserId = user?.id
+function NoMatchingConversations({
+  filter,
+  onReset,
+  query,
+}: {
+  filter: InboxFilter
+  onReset: () => void
+  query: string
+}) {
+  let title = 'No conversations found'
+  let description = 'Try another name or clear your search.'
+  let icon: React.ComponentProps<typeof MaterialIcons>['name'] = 'search-off'
 
-  return useMemo(() => {
-    if (!conversations) return []
+  if (!query && filter === 'unread') {
+    title = 'You’re all caught up'
+    description = 'Nothing is waiting to be read.'
+    icon = 'done-all'
+  } else if (!query && filter === 'groups') {
+    title = 'No groups yet'
+    description = 'Groups you create or join show up here.'
+    icon = 'groups'
+  }
 
-    return conversations
-      .filter((conversation) => !conversation.isGroup)
-      .flatMap((conversation) => {
-        const other = conversation.participants?.find(
-          (participant: ChatParticipant) => participant.id !== currentUserId,
-        )
-
-        if (!other) return []
-
-        return [
-          {
-            id: other.id,
-            conversationId: conversation.id,
-            name: other.name || other.fullName || other.email?.split('@')[0] || '?',
-            ...(other.picture ? { picture: other.picture } : {}),
-          },
-        ]
-      })
-      .slice(0, 10)
-  }, [conversations, currentUserId])
+  return (
+    <View className="mx-5 mt-4 items-center rounded-xl border border-brand-soft bg-surface-accent px-6 py-9">
+      <View className="h-12 w-12 items-center justify-center rounded-[18px] border border-brand-soft bg-bg-primary">
+        <MaterialIcons name={icon} size={22} color={colors.brand.primary} />
+      </View>
+      <AppText className="mt-4 text-center font-heading text-lg text-text-primary">{title}</AppText>
+      <AppText className="font-sans mt-1.5 text-center text-base2 leading-5 text-text-secondary">
+        {description}
+      </AppText>
+      <AppPressable
+        className="mt-6 h-11 items-center justify-center overflow-hidden rounded-[20px] bg-brand px-6"
+        activeOpacity={0.82}
+        onPress={onReset}
+        accessibilityRole="button"
+        accessibilityLabel="Show all conversations"
+      >
+        <AppText className="text-base2 font-semibold text-white">Show all chats</AppText>
+      </AppPressable>
+    </View>
+  )
 }
 
 export default function ConversationsScreen() {
@@ -174,33 +151,114 @@ export default function ConversationsScreen() {
   const insets = useSafeAreaInsets()
   const { data: conversations, isLoading, isError, refetch, fetchStatus } = useConversations()
   const { isConnected, requestPresence } = useSocket()
-  const { openConversation, prefetchConversation } = useConversationNavigation()
-
-  const matches = useMatches(conversations)
+  const { openConversation, prefetchConversation, runConversationEntry } =
+    useConversationNavigation()
+  const currentUser = useAuthStore((state) => state.user)
+  const onlineUserIds = useChatStore((state) => state.onlineUsers)
+  const friendsQuery = useFriends()
+  const requestsQuery = useIncomingFriendRequests()
+  const sendFriendRequest = useSendFriendRequest()
+  const { mutateAsync: startBotChat, isPending: isBotLoading } = useBotChat()
+  const { startDirectChat, pendingUserId: pendingChatUserId } = useStartDirectChat()
 
   const [searchQuery, setSearchQuery] = useState('')
   const deferredSearchQuery = useDeferredValue(searchQuery)
   const [relativeTimeTick, setRelativeTimeTick] = useState(() => Date.now())
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const [conversationsHeaderHeight, setConversationsHeaderHeight] = useState(0)
+  const [filter, setFilter] = useState<InboxFilter>('all')
+  const [friendNotice, setFriendNotice] = useState<string | null>(null)
   const warmedConversationSignatureRef = useRef('')
+  const listRef = useRef<FlashListRef<Conversation>>(null)
 
-  const handleRefresh = useCallback(async () => {
-    setIsRefreshing(true)
-    try {
-      await refetch()
-    } finally {
-      setIsRefreshing(false)
-    }
-  }, [refetch])
+  const changeFilter = useCallback((nextFilter: InboxFilter) => {
+    setFilter(nextFilter)
+    listRef.current?.scrollToOffset({ offset: 0, animated: false })
+  }, [])
+
+  const friends = useMemo<HomePerson[] | undefined>(
+    () =>
+      friendsQuery.data?.map(({ user }) => ({
+        id: user.id,
+        name: user.fullName || user.username,
+        username: user.username,
+        picture: user.picture ?? undefined,
+      })),
+    [friendsQuery.data],
+  )
+  const requesters = useMemo<HomePerson[]>(
+    () =>
+      requestsQuery.data?.pages.flatMap((page) =>
+        page.items.map(({ user }) => ({
+          id: user.id,
+          name: user.fullName || user.username,
+          username: user.username,
+          picture: user.picture ?? undefined,
+        })),
+      ) ?? [],
+    [requestsQuery.data],
+  )
+
+  const hasNoConversations = conversations?.length === 0
+  const emptyVariant = getInboxEmptyVariant({
+    friendCount: friends?.length,
+    requestCount: requesters.length,
+    hasFriendsError: friendsQuery.isError,
+  })
+  const shouldSuggestPeople =
+    hasNoConversations && (emptyVariant === 'no-friends' || emptyVariant === 'has-requests')
+  const suggestionsQuery = useRecommendedUsers({ enabled: shouldSuggestPeople, limit: 10 })
+  const suggestions: HomePerson[] = shouldSuggestPeople
+    ? (suggestionsQuery.data ?? []).map((user) => ({
+        id: user.id,
+        name: user.fullName || user.username || 'Velora member',
+        username: user.username ?? undefined,
+        picture: user.picture ?? undefined,
+      }))
+    : []
+
+  const people = useMemo(
+    () =>
+      buildPeopleRail({
+        conversations: conversations ?? [],
+        currentUserId: currentUser?.id,
+        friends: friends ?? [],
+        onlineUserIds,
+        excludedUserId: BOT_USER_ID,
+      }),
+    [conversations, currentUser?.id, friends, onlineUserIds],
+  )
+  // Online friends lead the empty-state orbit and the "say hi" button.
+  const friendsOnlineFirst = useMemo(
+    () =>
+      [...(friends ?? [])].sort(
+        (a, b) => Number(onlineUserIds.has(b.id)) - Number(onlineUserIds.has(a.id)),
+      ),
+    [friends, onlineUserIds],
+  )
+
+  const { refetch: refetchFriends } = friendsQuery
+  const { refetch: refetchRequests } = requestsQuery
+  const { refetch: refetchSuggestions } = suggestionsQuery
+
+  const refreshInbox = useCallback(() => {
+    setFriendNotice(null)
+
+    return Promise.allSettled([
+      refetch(),
+      refetchFriends(),
+      refetchRequests(),
+      ...(shouldSuggestPeople ? [refetchSuggestions()] : []),
+    ])
+  }, [refetch, refetchFriends, refetchRequests, refetchSuggestions, shouldSuggestPeople])
+  const { isRefreshing, onRefresh: handleRefresh } = useManualRefresh(refreshInbox, listRef)
 
   const filteredConversations = useMemo(() => {
     if (!conversations) return []
 
+    const inFilter = filterInboxConversations(conversations, filter)
     const normalizedQuery = normalizeSearchText(deferredSearchQuery)
-    if (!normalizedQuery) return conversations
+    if (!normalizedQuery) return inFilter
 
-    return conversations.filter((conversation) => {
+    return inFilter.filter((conversation) => {
       if (conversation.isGroup && conversation.name) {
         return normalizeSearchText(conversation.name).includes(normalizedQuery)
       }
@@ -216,7 +274,12 @@ export default function ConversationsScreen() {
 
       return normalizeSearchText(otherName).includes(normalizedQuery)
     })
-  }, [conversations, deferredSearchQuery])
+  }, [conversations, deferredSearchQuery, filter])
+
+  const unreadConversationCount = useMemo(
+    () => filterInboxConversations(conversations ?? [], 'unread').length,
+    [conversations],
+  )
 
   const warmConversationIds = useMemo(() => {
     if (!conversations?.length) {
@@ -227,11 +290,7 @@ export default function ConversationsScreen() {
   }, [conversations])
 
   const presenceUserIds = useMemo(() => {
-    if (!conversations?.length) {
-      return []
-    }
-
-    return conversations.flatMap((conversation) => {
+    const partnerIds = (conversations ?? []).flatMap((conversation) => {
       if (conversation.isGroup) {
         return []
       }
@@ -242,7 +301,9 @@ export default function ConversationsScreen() {
 
       return otherParticipant?.id ? [otherParticipant.id] : []
     })
-  }, [conversations])
+
+    return [...new Set([...partnerIds, ...(friends ?? []).map((friend) => friend.id)])]
+  }, [conversations, friends])
 
   useEffect(() => {
     if (!warmConversationIds.length) {
@@ -344,6 +405,85 @@ export default function ConversationsScreen() {
     router.push('/conversation/new-group')
   }, [router])
 
+  const openFindPeople = useCallback(() => {
+    router.push({ pathname: '/(tabs)/search', params: { tab: 'contacts' } })
+  }, [router])
+
+  const openFriendRequests = useCallback(() => {
+    router.push('/(tabs)/friends?section=received')
+  }, [router])
+
+  const openOwnProfile = useCallback(() => {
+    router.push('/(tabs)/profile')
+  }, [router])
+
+  const openPersonProfile = useCallback(
+    (person: HomePerson) => {
+      if (!person.username) {
+        openFindPeople()
+        return
+      }
+
+      router.push(`/users/${encodeURIComponent(person.username)}`)
+    },
+    [openFindPeople, router],
+  )
+
+  const openPersonChat = useCallback(
+    (person: HomePerson) => {
+      if (person.conversationId) {
+        openConversation(person.conversationId)
+        return
+      }
+
+      startDirectChat(person.id)
+    },
+    [openConversation, startDirectChat],
+  )
+
+  const prefetchPersonChat = useCallback(
+    (person: HomePerson) => {
+      if (person.conversationId) {
+        prefetchConversation(person.conversationId)
+      }
+    },
+    [prefetchConversation],
+  )
+
+  const handleBotChat = useCallback(() => {
+    void runConversationEntry('bot-conversation', async () => {
+      try {
+        await startBotChat()
+      } catch (error) {
+        Alert.alert(
+          'Could not open Velora AI',
+          error instanceof Error ? error.message : 'Please try again.',
+        )
+      }
+    })
+  }, [runConversationEntry, startBotChat])
+
+  const { mutate: sendRequest } = sendFriendRequest
+  const handleAddFriend = useCallback(
+    (person: HomePerson) => {
+      setFriendNotice(null)
+      sendRequest(person.id, {
+        onSuccess: () => setFriendNotice(`Friend request sent to ${person.name}.`),
+      })
+    },
+    [sendRequest],
+  )
+
+  const userName = currentUser?.fullName || currentUser?.firstName || currentUser?.username || 'You'
+  const headerProps = {
+    action: getHeaderAction(friends?.length),
+    greeting: getGreeting(new Date(relativeTimeTick)),
+    onAction: getHeaderAction(friends?.length) === 'new-group' ? openNewGroup : openFindPeople,
+    onOpenProfile: openOwnProfile,
+    userName,
+    userPicture: currentUser?.picture,
+  }
+
   // While the app believes it is offline the first fetch is paused: there is no data, no error
   // and `isLoading` is false. Keep the skeleton up instead of claiming the inbox is empty.
   const isWaitingForFirstFetch = conversations === undefined && !isError && fetchStatus === 'paused'
@@ -351,7 +491,7 @@ export default function ConversationsScreen() {
   if (isLoading || isWaitingForFirstFetch) {
     return (
       <SafeAreaView className="flex-1 bg-bg-primary" edges={['top']}>
-        <ConversationsHeader onCreateGroup={openNewGroup} topInset={0} />
+        <HomeHeader {...headerProps} topInset={0} />
         <ConversationListSkeleton />
       </SafeAreaView>
     )
@@ -360,7 +500,7 @@ export default function ConversationsScreen() {
   if (isError) {
     return (
       <SafeAreaView className="flex-1 bg-bg-primary" edges={['top']}>
-        <ConversationsHeader onCreateGroup={openNewGroup} topInset={0} />
+        <HomeHeader {...headerProps} topInset={0} />
         <View className="flex-1 items-center justify-center px-6">
           <View className="h-12 w-12 items-center justify-center rounded-[18px] bg-surface-accent">
             <MaterialIcons name="cloud-off" size={22} color={colors.brand.primary} />
@@ -387,9 +527,25 @@ export default function ConversationsScreen() {
     )
   }
 
+  const requestBanner =
+    requesters.length > 0 ? (
+      <FriendRequestBanner
+        requesters={requesters}
+        hasMore={Boolean(requestsQuery.hasNextPage)}
+        onPress={openFriendRequests}
+      />
+    ) : null
+
   return (
     <View className="flex-1 bg-bg-primary">
+      {/* The header sits above the list, not over it, so the refresh spinner stays visible. */}
+      <HomeHeader {...headerProps} topInset={insets.top} />
+
       <FlashList
+        ref={listRef}
+        // FlashList keeps the first visible row in place when data changes, which scrolled the
+        // search bar and filters off screen. An inbox should stay where the user left it.
+        maintainVisibleContentPosition={{ disabled: true }}
         data={filteredConversations}
         extraData={relativeTimeTick}
         renderItem={renderConversationItem}
@@ -406,131 +562,91 @@ export default function ConversationsScreen() {
           />
         }
         contentContainerStyle={{
-          // Clear the floating glass header at the top and the docked frosted
-          // tab bar at the bottom (no automatic insets — both are manual).
-          paddingTop: conversationsHeaderHeight,
+          // Clear the docked frosted tab bar (no automatic insets — it is manual).
           paddingBottom: getDockedTabBarHeight(insets.bottom) - insets.bottom + 16,
         }}
         ListHeaderComponent={
-          <View className="pb-1">
-            {matches.length > 0 ? (
+          hasNoConversations ? (
+            // With friends but no chats yet, pending requests still need a way in.
+            emptyVariant === 'has-friends' ? (
+              requestBanner
+            ) : null
+          ) : (
+            <View className="pb-1">
+              {/* Search and the filters only narrow the list below: this part stays put. */}
+              {requestBanner}
+
               <Animated.View entering={SECTION_ENTERING.delay(40)}>
-                <AppText className="px-5 pb-1 pt-1 text-xs2 font-semibold uppercase tracking-[1.8px] text-text-muted">
-                  Matches
-                </AppText>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 10, gap: 14 }}
-                >
-                  {matches.map((match) => (
-                    <SafeTouchableOpacity
-                      key={match.id}
-                      style={{ width: 64 }}
-                      className="items-center"
-                      hitSlop={0}
-                      onPress={() => openConversation(match.conversationId)}
-                      onPressIn={() => {
-                        prefetchConversation(match.conversationId)
-                      }}
-                      activeOpacity={0.8}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Open conversation with ${match.name}`}
-                    >
-                      <ChatAvatar name={match.name} picture={match.picture} size={60} />
-
-                      <AppText
-                        className="mt-2 text-sm2 font-medium text-text-primary"
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                        style={{ width: 64, textAlign: 'center' }}
-                      >
-                        {match.name}
-                      </AppText>
-                    </SafeTouchableOpacity>
-                  ))}
-                </ScrollView>
+                <PeopleRail
+                  people={people}
+                  onlineUserIds={onlineUserIds}
+                  pendingUserId={pendingChatUserId}
+                  isBotLoading={isBotLoading}
+                  onBotChat={handleBotChat}
+                  onAddFriend={openFindPeople}
+                  onPressPerson={openPersonChat}
+                  onPressPersonIn={prefetchPersonChat}
+                />
               </Animated.View>
-            ) : null}
 
-            <Animated.View entering={SECTION_ENTERING.delay(80)} className="px-5 pt-2">
-              <AppSearchBar
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                onClear={() => setSearchQuery('')}
-                placeholder="Search conversations"
-                iconPlacement="left"
-                size="compact"
-                containerClassName="h-[52px] px-4 py-0"
-                accessibilityLabel="Search conversations"
-              />
-            </Animated.View>
+              <Animated.View entering={SECTION_ENTERING.delay(80)} className="px-5 pt-1">
+                <AppSearchBar
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  onClear={() => setSearchQuery('')}
+                  placeholder="Search conversations"
+                  iconPlacement="left"
+                  size="compact"
+                  containerClassName="h-[52px] px-4 py-0"
+                  accessibilityLabel="Search conversations"
+                />
+              </Animated.View>
 
-            <Animated.View
-              entering={SECTION_ENTERING.delay(120)}
-              className="flex-row items-center justify-between px-5 pb-1.5 pt-5"
-            >
-              <AppText className="font-heading text-lg text-text-primary">Recent</AppText>
-              <AppText className="font-sans text-sm2 text-text-muted">
-                {filteredConversations.length}{' '}
-                {filteredConversations.length === 1 ? 'chat' : 'chats'}
-              </AppText>
-            </Animated.View>
-          </View>
+              <Animated.View entering={SECTION_ENTERING.delay(120)}>
+                <InboxFilterChips
+                  value={filter}
+                  unreadCount={unreadConversationCount}
+                  onChange={changeFilter}
+                />
+              </Animated.View>
+            </View>
+          )
         }
         ListEmptyComponent={
-          <View className="mx-5 mt-4 items-center rounded-xl border border-brand-soft bg-surface-accent px-6 py-9">
-            <View className="h-12 w-12 items-center justify-center rounded-[18px] border border-brand-soft bg-bg-primary">
-              <MaterialIcons
-                name={deferredSearchQuery.trim() ? 'search-off' : 'chat-bubble-outline'}
-                size={22}
-                color={colors.brand.primary}
-              />
-            </View>
-            <AppText className="mt-4 text-center font-heading text-lg text-text-primary">
-              {deferredSearchQuery.trim() ? 'No conversations found' : 'Your inbox is ready'}
-            </AppText>
-            <AppText className="font-sans mt-1.5 text-center text-base2 leading-5 text-text-secondary">
-              {deferredSearchQuery.trim()
-                ? 'Try another name or clear your search.'
-                : 'Start a group and bring your people together.'}
-            </AppText>
-            {deferredSearchQuery.trim() ? (
-              <AppPressable
-                className="mt-6 h-11 items-center justify-center overflow-hidden rounded-[20px] bg-brand px-6"
-                activeOpacity={0.82}
-                onPress={() => setSearchQuery('')}
-                accessibilityRole="button"
-                accessibilityLabel="Clear conversation search"
-              >
-                <AppText className="text-base2 font-semibold text-white">Clear search</AppText>
-              </AppPressable>
-            ) : (
-              <AppPressable
-                className="mt-6 h-11 flex-row items-center justify-center overflow-hidden rounded-[20px] bg-brand px-6"
-                activeOpacity={0.82}
-                onPress={openNewGroup}
-                accessibilityRole="button"
-                accessibilityLabel="Create group chat"
-              >
-                <MaterialIcons name="group-add" size={19} color={colors.text.inverse} />
-                <AppText className="ml-2 text-base2 font-semibold text-white">
-                  Create a group
-                </AppText>
-              </AppPressable>
-            )}
-          </View>
+          hasNoConversations ? (
+            <InboxEmptyState
+              variant={emptyVariant}
+              friends={friendsOnlineFirst}
+              friendCount={friends?.length ?? 0}
+              requestCount={requesters.length}
+              suggestions={suggestions}
+              notice={friendNotice}
+              userName={userName}
+              userPicture={currentUser?.picture}
+              pendingChatUserId={pendingChatUserId}
+              pendingAddUserId={
+                sendFriendRequest.isPending ? (sendFriendRequest.variables ?? null) : null
+              }
+              onAddFriend={handleAddFriend}
+              onMessageFriend={openPersonChat}
+              onOpenProfile={openPersonProfile}
+              onFindPeople={openFindPeople}
+              onReviewRequests={openFriendRequests}
+              onCreateGroup={openNewGroup}
+              onBotChat={handleBotChat}
+            />
+          ) : (
+            <NoMatchingConversations
+              filter={filter}
+              query={deferredSearchQuery.trim()}
+              onReset={() => {
+                setSearchQuery('')
+                changeFilter('all')
+              }}
+            />
+          )
         }
       />
-
-      {/* Frosted header floats above the list so rows scroll beneath it. */}
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 25 }}>
-        <ConversationsHeader
-          onCreateGroup={openNewGroup}
-          onLayoutHeight={setConversationsHeaderHeight}
-          topInset={insets.top}
-        />
-      </View>
     </View>
   )
 }

@@ -1,6 +1,5 @@
 import React, { memo, useCallback } from 'react'
 import { View } from 'react-native'
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated'
 
 import { useConversationNavigation } from '../../hooks/useConversationNavigation'
 import { formatConversationPreviewAge } from '../../lib/conversationPreviewTime'
@@ -13,11 +12,6 @@ import { SafeTouchableOpacity } from '../common/SafeTouchableOpacity'
 import { ChatAvatar } from './ChatAvatar'
 
 import type { Conversation } from '../../types/conversation.types'
-
-const SECTION_ENTERING = FadeInDown.springify()
-  .damping(18)
-  .stiffness(170)
-  .reduceMotion(ReduceMotion.System)
 
 const ConversationTypingIndicator = memo(function ConversationTypingIndicator() {
   return <AppText className="text-sm2 font-semibold text-brand-text">Typing…</AppText>
@@ -88,8 +82,10 @@ const ConversationItemComponent = function ConversationItem({
     .filter(Boolean)
     .join('. ')
 
+  // No entering animation here: in a recycling list it keeps the position the row had when it
+  // mounted, which draws rows over the header once the header is measured.
   return (
-    <Animated.View entering={SECTION_ENTERING}>
+    <View>
       <SafeTouchableOpacity
         className="mx-2 flex-row items-center rounded-[20px] px-3 py-2.5"
         onPress={() => openConversation(conversation.id)}
@@ -161,7 +157,7 @@ const ConversationItemComponent = function ConversationItem({
           </View>
         </View>
       </SafeTouchableOpacity>
-    </Animated.View>
+    </View>
   )
 }
 

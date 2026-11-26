@@ -70,7 +70,8 @@ test('legacy group activity records keep their system kind even when the structu
 
 test('group system rows stay centered even when an older local record lost activity payload', () => {
   assert.match(messageBubble, /metadata\?\.kind === 'group_system_activity'/)
-  assert.match(messageBubble, /if \(!activity\) return props\.message\.content/)
+  assert.match(messageBubble, /if \(!activity\) return null/)
+  assert.match(messageBubble, /fallbackText=\{message\.content\}/)
   assert.doesNotMatch(
     messageBubble,
     /metadata\?\.kind === 'group_system_activity' &&\s*props\.message\.metadata\.groupActivity/,

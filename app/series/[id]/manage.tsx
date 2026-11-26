@@ -579,7 +579,7 @@ export default function ManageReelSeriesScreen() {
                     Title
                   </Text>
                   <TextInput
-                    className="mt-1 text-base2"
+                    className="mt-1 text-[14px]"
                     style={{ color: colors.reel.ink, padding: 0 }}
                     value={title}
                     onChangeText={setTitle}

@@ -137,8 +137,9 @@ function SettingsToggleRow({
       <Switch
         accessibilityLabel={label}
         disabled={disabled}
-        ios_backgroundColor={colors.border.strong}
         onValueChange={onValueChange}
+        // React Native pins the iOS switch to the top of its row by default.
+        style={{ alignSelf: 'center' }}
         thumbColor={colors.text.inverse}
         trackColor={{ false: colors.border.strong, true: 'rgba(255,107,44,0.72)' }}
         value={value}

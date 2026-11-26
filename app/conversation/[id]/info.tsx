@@ -560,7 +560,7 @@ export default function GroupInfoScreen() {
                 onChangeText={setDraftName}
                 maxLength={80}
                 autoFocus
-                className="h-12 rounded-[16px] border border-border-light bg-surface-card px-4 text-center text-base2 text-text-primary"
+                className="h-12 rounded-[16px] border border-border-light bg-surface-card px-4 text-center font-sans text-[14px] text-text-primary"
               />
               <View className="mt-3 flex-row justify-center gap-2">
                 <AppPressable
@@ -707,12 +707,15 @@ export default function GroupInfoScreen() {
                         </View>
                       ) : null}
                     </View>
-                    <AppText
-                      className="font-sans mt-0.5 min-w-0 text-xs2 text-text-muted"
-                      numberOfLines={1}
-                    >
-                      {member.user.email}
-                    </AppText>
+                    {/* Handle, not email: addresses are not for the rest of the group. */}
+                    {member.user.username ? (
+                      <AppText
+                        className="font-sans mt-0.5 min-w-0 text-xs2 text-text-muted"
+                        numberOfLines={1}
+                      >
+                        @{member.user.username}
+                      </AppText>
+                    ) : null}
                   </View>
                   {memberHasActions ? (
                     <SafeTouchableOpacity

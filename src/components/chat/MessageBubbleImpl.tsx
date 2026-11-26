@@ -34,6 +34,7 @@ import {
   serializeChatReelRouteContext,
 } from '../../lib/chatReels'
 import { cn } from '../../lib/cn'
+import { getPersonName } from '../../lib/personName'
 import {
   getPreferredReelReplyPreviewContent,
   getReplyHeaderText,
@@ -210,7 +211,7 @@ const getReplyPreviewMeta = ({
     const senderLabel =
       currentUserId && replyTo?.senderId === currentUserId
         ? 'You'
-        : replyTo?.sender?.email?.split('@')[0] || 'Original message'
+        : getPersonName(replyTo?.sender) || 'Original message'
 
     return {
       senderLabel,
@@ -265,11 +266,7 @@ const getSenderDisplayName = ({
   senderInfo: ChatParticipant | Message['sender'] | null
 }) => {
   if (isOwn) return 'You'
-  const namedSender =
-    senderInfo && 'name' in senderInfo && typeof senderInfo.name === 'string'
-      ? senderInfo.name.trim()
-      : ''
-  return namedSender || senderInfo?.email?.split('@')[0] || 'Someone'
+  return getPersonName(senderInfo) || 'Someone'
 }
 
 const areStringArraysEqual = (left?: string[], right?: string[]) => {

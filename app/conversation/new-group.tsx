@@ -168,7 +168,7 @@ export default function NewGroupScreen() {
               maxLength={80}
               placeholder="e.g. Weekend crew"
               placeholderTextColor={colors.text.tertiary}
-              className="h-11 rounded-[16px] border border-border-light bg-surface-card px-3 text-base2 text-text-primary"
+              className="h-11 rounded-[16px] border border-border-light bg-surface-card px-3 font-sans text-[14px] text-text-primary"
               returnKeyType="done"
             />
           </View>
@@ -243,7 +243,7 @@ export default function NewGroupScreen() {
                   className={
                     selected
                       ? 'h-6 w-6 items-center justify-center rounded-full bg-brand'
-                      : 'h-6 w-6 items-center justify-center rounded-full border border-border-light bg-surface-card'
+                      : 'h-6 w-6 items-center justify-center rounded-full border-2 border-border-strong bg-surface-card'
                   }
                 >
                   {selected ? (

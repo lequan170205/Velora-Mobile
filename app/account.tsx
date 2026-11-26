@@ -1,7 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons'
 import { useNavigation, usePreventRemove } from '@react-navigation/native'
-import { Image } from 'expo-image'
-import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -14,13 +12,15 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   TouchableWithoutFeedback,
   View,
   type ScrollView as ScrollViewType,
+  type TextInput,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { AuthField } from '../src/components/auth/AuthField'
+import { ChatAvatar } from '../src/components/chat/ChatAvatar'
 import { colors } from '../src/constants/theme'
 import { useUpdateProfile } from '../src/hooks/useProfile'
 import { useUsernameAvailability } from '../src/hooks/useUsernameAvailability'
@@ -30,7 +30,6 @@ import {
   MAX_USERNAME_LENGTH,
   getDisplayName,
   getFullNameError,
-  getInitials,
   getUsernameError,
   normalizeUsername,
 } from '../src/lib/profile'
@@ -50,9 +49,6 @@ type ApiErrorPayload = {
   message?: string | string[]
   errors?: Record<string, string | string[]>
 }
-
-const inputClassName = (isFocused: boolean) =>
-  cn('rounded-[22px] px-4 py-3.5', isFocused ? 'bg-[#FFF7F1]' : 'bg-white')
 
 const extractErrorMessages = (error: unknown) => {
   const responseData = (error as { response?: { data?: ApiErrorPayload } }).response?.data
@@ -147,7 +143,6 @@ export default function AccountScreen() {
 
   const [fullName, setFullName] = useState(initialFullName)
   const [username, setUsername] = useState(initialUsername)
-  const [focusedInput, setFocusedInput] = useState<FocusableField | null>(null)
   const [debouncedUsername, setDebouncedUsername] = useState(initialUsername)
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({
     form: '',
@@ -198,7 +193,6 @@ export default function AccountScreen() {
 
   const handleFieldFocus = useCallback(
     (field: FocusableField, input: TextInput | null) => {
-      setFocusedInput(field)
       focusedFieldRef.current = field
       focusedInputRef.current = input
 
@@ -212,6 +206,11 @@ export default function AccountScreen() {
     },
     [scrollFieldIntoView],
   )
+
+  const handleFieldBlur = useCallback(() => {
+    focusedFieldRef.current = null
+    focusedInputRef.current = null
+  }, [])
 
   useEffect(() => {
     if (!user) {
@@ -300,24 +299,14 @@ export default function AccountScreen() {
     )
   }
 
-  const statusText =
-    resolvedUsernameError ||
-    (isCheckingUsername
-      ? 'Checking availability...'
-      : isUsernameAvailable
-        ? 'Username available'
-        : isUsernameTaken
-          ? 'Username already taken'
-          : hasUsernameChanged && usernameAvailability.error
-            ? 'Unable to verify right now.'
-            : 'This is your public handle across Velora.')
-
-  const statusColorClass =
-    resolvedUsernameError || isUsernameTaken
-      ? 'text-status-error'
-      : isUsernameAvailable
-        ? 'text-call-green'
-        : 'text-text-secondary'
+  const usernameError = resolvedUsernameError || (isUsernameTaken ? 'Username already taken' : '')
+  const usernameStatus = isCheckingUsername
+    ? 'Checking availability...'
+    : isUsernameAvailable
+      ? 'Username available'
+      : hasUsernameChanged && usernameAvailability.error
+        ? 'Unable to verify right now.'
+        : 'This is your public handle across Velora.'
 
   const handleSubmit = async () => {
     Keyboard.dismiss()
@@ -356,9 +345,6 @@ export default function AccountScreen() {
     >
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <View className="flex-1">
-          <View className="absolute right-[-42px] top-[72px] h-40 w-40 rounded-full bg-[#FFF1E8]" />
-          <View className="absolute left-[-54px] top-[188px] h-28 w-28 rounded-full bg-[#FFF6EF]" />
-
           <ScrollView
             ref={scrollViewRef}
             className="flex-1"
@@ -391,124 +377,60 @@ export default function AccountScreen() {
               </View>
             </View>
 
-            <LinearGradient
-              colors={['#FFF7EF', '#FFFFFF']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              className="mt-5 overflow-hidden rounded-[30px] border border-border-light px-4 py-4"
-              style={{ borderCurve: 'continuous' }}
-            >
-              <View
-                pointerEvents="none"
-                className="absolute -right-7 -top-9 h-24 w-24 rounded-full"
-                style={{ backgroundColor: 'rgba(255, 107, 44, 0.10)' }}
+            <View className="mt-6 items-center">
+              <ChatAvatar name={previewName} picture={user.picture} size={96} />
+              <Text
+                className="mt-3 text-center font-heading text-[24px] leading-[30px] text-text-primary"
+                numberOfLines={2}
+              >
+                {previewName}
+              </Text>
+              <Text className="mt-0.5 font-sans text-base2 text-text-secondary">
+                @{previewHandle}
+              </Text>
+            </View>
+
+            <View className="mt-7 gap-5">
+              <AuthField
+                ref={fullNameInputRef}
+                label="Full name"
+                icon="person-outline"
+                placeholder="Your full name"
+                value={fullName}
+                onChangeText={setFullName}
+                onFocus={() => handleFieldFocus('fullName', fullNameInputRef.current)}
+                onBlur={handleFieldBlur}
+                autoCapitalize="words"
+                autoCorrect={false}
+                editable={!isSaving}
+                maxLength={MAX_FULL_NAME_LENGTH}
+                returnKeyType="next"
+                onSubmitEditing={() => usernameInputRef.current?.focus()}
+                error={resolvedFullNameError}
+                hint="Shown on your profile."
               />
 
-              <View className="flex-row items-center">
-                {user.picture ? (
-                  <Image
-                    source={{ uri: user.picture }}
-                    style={{
-                      width: 72,
-                      height: 72,
-                      borderRadius: 36,
-                      backgroundColor: colors.surface.muted,
-                    }}
-                  />
-                ) : (
-                  <View className="h-[72px] w-[72px] items-center justify-center rounded-full bg-surface-muted">
-                    <Text className="font-heading text-[24px] text-text-primary">
-                      {getInitials(previewName)}
-                    </Text>
-                  </View>
-                )}
-
-                <View className="ml-4 flex-1">
-                  <Text className="font-heading text-[24px] leading-[28px] text-text-primary">
-                    {previewName}
-                  </Text>
-                  <View className="mt-2 self-start rounded-full border border-border-light bg-white px-3 py-1.5">
-                    <Text className="font-sans text-xs2 uppercase tracking-[1.1px] text-text-secondary">
-                      @{previewHandle}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              <View className="mt-5 gap-4">
-                <View>
-                  <View className={inputClassName(focusedInput === 'fullName')}>
-                    <Text className="font-sans mb-1.5 text-xs2 uppercase tracking-[1.1px] text-text-muted">
-                      Full name
-                    </Text>
-                    <TextInput
-                      ref={fullNameInputRef}
-                      className="py-1 text-[18px] font-semibold text-text-primary"
-                      placeholder="Your full name"
-                      placeholderTextColor="#AEAEB2"
-                      value={fullName}
-                      onChangeText={setFullName}
-                      onFocus={() => handleFieldFocus('fullName', fullNameInputRef.current)}
-                      onBlur={() => {
-                        setFocusedInput(null)
-                        focusedFieldRef.current = null
-                        focusedInputRef.current = null
-                      }}
-                      autoCapitalize="words"
-                      autoCorrect={false}
-                      editable={!isSaving}
-                      maxLength={MAX_FULL_NAME_LENGTH}
-                      returnKeyType="next"
-                      onSubmitEditing={() => usernameInputRef.current?.focus()}
-                    />
-                  </View>
-                  <Text
-                    className={cn(
-                      'font-sans mt-2 px-1 text-sm2',
-                      resolvedFullNameError ? 'text-status-error' : 'text-text-secondary',
-                    )}
-                  >
-                    {resolvedFullNameError || 'Shown on your profile.'}
-                  </Text>
-                </View>
-
-                <View>
-                  <View className={inputClassName(focusedInput === 'username')}>
-                    <Text className="font-sans mb-1.5 text-xs2 uppercase tracking-[1.1px] text-text-muted">
-                      Username
-                    </Text>
-                    <View className="flex-row items-center">
-                      <Text className="pr-1 text-[18px] font-semibold text-text-primary">@</Text>
-                      <TextInput
-                        ref={usernameInputRef}
-                        className="flex-1 py-1 text-[18px] font-semibold text-text-primary"
-                        placeholder="username"
-                        placeholderTextColor="#AEAEB2"
-                        value={username}
-                        onChangeText={(value) => setUsername(normalizeUsername(value))}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        editable={!isSaving}
-                        maxLength={MAX_USERNAME_LENGTH}
-                        onFocus={() => handleFieldFocus('username', usernameInputRef.current)}
-                        onBlur={() => {
-                          setFocusedInput(null)
-                          focusedFieldRef.current = null
-                          focusedInputRef.current = null
-                        }}
-                        returnKeyType="done"
-                        onSubmitEditing={() => {
-                          void handleSubmit()
-                        }}
-                      />
-                    </View>
-                  </View>
-                  <Text className={cn('font-sans mt-2 px-1 text-sm2', statusColorClass)}>
-                    {statusText}
-                  </Text>
-                </View>
-              </View>
-            </LinearGradient>
+              <AuthField
+                ref={usernameInputRef}
+                label="Username"
+                icon="alternate-email"
+                placeholder="username"
+                value={username}
+                onChangeText={(value) => setUsername(normalizeUsername(value))}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!isSaving}
+                maxLength={MAX_USERNAME_LENGTH}
+                onFocus={() => handleFieldFocus('username', usernameInputRef.current)}
+                onBlur={handleFieldBlur}
+                returnKeyType="done"
+                onSubmitEditing={() => {
+                  void handleSubmit()
+                }}
+                error={usernameError}
+                hint={usernameStatus}
+              />
+            </View>
           </ScrollView>
 
           <View

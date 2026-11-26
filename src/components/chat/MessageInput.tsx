@@ -39,6 +39,7 @@ import {
   MAX_CHAT_IMAGE_CAPTION_LENGTH,
   resolveAllowedChatImageType,
 } from '../../lib/chatMedia'
+import { getPersonName } from '../../lib/personName'
 import {
   getPreferredReelReplyPreviewContent,
   isReplyPreviewRecalled,
@@ -154,7 +155,7 @@ const getReplySenderLabel = ({
     return 'You'
   }
 
-  return replyTo?.sender?.email?.split('@')[0] || 'Replying to'
+  return getPersonName(replyTo?.sender) || 'Replying to'
 }
 
 const ComposerIconButton = memo(function ComposerIconButton({

@@ -27,6 +27,7 @@ import type { ReelSeriesListItem } from '@/types/reel.types'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
 import { colors, typography } from '../../src/constants/theme'
+import { useManualRefresh } from '../../src/hooks/useManualRefresh'
 
 const visibilityLabel = (visibility: ReelSeriesListItem['visibility']) =>
   visibility === 'friends' ? 'Friends' : visibility === 'private' ? 'Private' : 'Public'
@@ -42,17 +43,11 @@ export default function OwnedReelSeriesScreen() {
   const viewerId = useAuthStore((state) => state.user?.id ?? 'anonymous')
   const createSheetRef = useRef<BottomSheetModal>(null)
   const createSeries = useCreateReelSeries()
-  const {
-    data,
-    isPending,
-    isError,
-    isRefetching,
-    refetch,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  } = useOwnedReelSeries({ limit: 20 })
+  const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    useOwnedReelSeries({ limit: 20 })
   const series = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data])
+  const listRef = useRef<FlatList>(null)
+  const { isRefreshing, onRefresh } = useManualRefresh(refetch, listRef)
 
   const openSeries = useCallback(
     (item: ReelSeriesListItem) => {
@@ -104,6 +99,7 @@ export default function OwnedReelSeriesScreen() {
         </View>
 
         <FlatList
+          ref={listRef}
           className="mt-3"
           data={series}
           keyExtractor={(item) => item.id}
@@ -114,8 +110,8 @@ export default function OwnedReelSeriesScreen() {
           }}
           refreshControl={
             <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={() => void refetch()}
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
               colors={[colors.reel.accent]}
               tintColor={colors.reel.accent}
             />

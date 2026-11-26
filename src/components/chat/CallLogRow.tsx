@@ -2,8 +2,11 @@ import { MaterialIcons } from '@expo/vector-icons'
 import React from 'react'
 import { Text, View } from 'react-native'
 
-import { colors } from '../../constants/theme'
-import { describeCallLogForViewer } from '../../lib/call/callHistoryPresentation'
+import { colors, shadows } from '../../constants/theme'
+import {
+  describeCallLogForViewer,
+  getCallLogViewerParticipant,
+} from '../../lib/call/callHistoryPresentation'
 import { SafeTouchableOpacity } from '../common/SafeTouchableOpacity'
 
 import { renderMessageReceiptContent } from './MessageBubbleImpl'
@@ -12,6 +15,19 @@ import type { ChatParticipant, Message } from '../../types/conversation.types'
 
 const MAX_VISIBLE_RECEIPTS = 3
 const NO_RECEIPTS: ChatParticipant[] = []
+const TONES = {
+  missed: { background: colors.surface.error, border: '#FFDAD7', icon: colors.status.error },
+  connected: {
+    background: colors.brand.soft,
+    border: colors.border.warm,
+    icon: colors.brand.primary,
+  },
+  quiet: {
+    background: colors.surface.muted,
+    border: colors.border.default,
+    icon: colors.text.secondary,
+  },
+}
 
 type CallLogRowProps = {
   message: Message
@@ -24,7 +40,7 @@ type CallLogRowProps = {
   onCallBack?: (callType: 'VOICE' | 'VIDEO') => void
 }
 
-/** A finished call, centred like group system rows and not interactive. */
+/** A finished call as a card, centred like group system rows. Only the call button reacts. */
 export function CallLogRow({
   message,
   currentUserId,
@@ -56,46 +72,98 @@ export function CallLogRow({
   }
 
   const presentation = describeCallLogForViewer(callLog, currentUserId)
-  const iconColor = presentation.isMissed ? colors.status.error : colors.text.secondary
+  const isVideo = callLog.callType === 'VIDEO'
+  // Missed is the only alarm; a call that connected is warm; one that did not is quiet.
+  const connected = presentation.icon === 'call-made' || presentation.icon === 'call-received'
+  const tone = presentation.isMissed ? TONES.missed : connected ? TONES.connected : TONES.quiet
   const subtitle = [presentation.detail, timeLabel].filter(Boolean).join(' · ')
   const canCallBack = Boolean(onCallBack) && !callLog.isGroupCall
+  const isCallee = getCallLogViewerParticipant(callLog, currentUserId)?.role === 'CALLEE'
+  const actionLabel = `${isVideo ? 'Video ' : ''}${isCallee ? 'call back' : 'call again'}`
+  const callBack = () => onCallBack?.(callLog.callType)
+  // Only a call the viewer missed gets the large button: a run of other calls stays compact.
+  const hasMainAction = canCallBack && presentation.isMissed
+  const hasSideAction = canCallBack && !presentation.isMissed
 
   return (
-    <View className="items-center px-8 py-2.5">
+    <View className="items-center px-8 py-1.5">
       <View
-        className="max-w-[88%] flex-row items-center rounded-[18px] bg-surface-input py-2 pl-3 pr-2"
-        accessible
-        accessibilityLabel={[presentation.title, subtitle].filter(Boolean).join(', ')}
+        className="w-[280px] max-w-full rounded-[22px] border bg-bg-primary p-2.5"
+        style={[shadows.sm, { borderColor: tone.border }]}
       >
-        <MaterialIcons name={presentation.icon} size={18} color={iconColor} />
-        <View className="ml-2 min-w-0 flex-shrink">
-          <Text
-            className={`font-sans text-xs2 font-semibold leading-4 ${
-              presentation.isMissed ? 'text-status-error-text' : 'text-text-primary'
-            }`}
-            numberOfLines={1}
+        <View className="flex-row items-center">
+          <View
+            className="min-w-0 flex-1 flex-row items-center"
+            accessible
+            accessibilityLabel={[presentation.title, subtitle].filter(Boolean).join(', ')}
           >
-            {presentation.title}
-          </Text>
-          {subtitle ? (
-            <Text className="font-sans text-xs2 leading-4 text-text-secondary" numberOfLines={1}>
-              {subtitle}
-            </Text>
+            <View
+              className="h-10 w-10 items-center justify-center rounded-[15px]"
+              style={{ backgroundColor: tone.background }}
+            >
+              <MaterialIcons
+                name={
+                  presentation.isMissed
+                    ? isVideo
+                      ? 'missed-video-call'
+                      : 'phone-missed'
+                    : presentation.icon
+                }
+                size={21}
+                color={tone.icon}
+              />
+            </View>
+            <View className="ml-3 min-w-0 flex-1">
+              <Text
+                className={`font-sans text-base2 font-semibold ${
+                  presentation.isMissed ? 'text-status-error-text' : 'text-text-primary'
+                }`}
+                numberOfLines={2}
+              >
+                {presentation.title}
+              </Text>
+              {subtitle ? (
+                <Text
+                  className="font-sans text-xs2 leading-4 text-text-secondary"
+                  numberOfLines={1}
+                >
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+          {hasSideAction ? (
+            <SafeTouchableOpacity
+              className="ml-2 h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-surface-accent"
+              onPress={callBack}
+              activeOpacity={0.75}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel={actionLabel}
+            >
+              <MaterialIcons
+                name={isVideo ? 'videocam' : 'call'}
+                size={19}
+                color={colors.brand.primary}
+              />
+            </SafeTouchableOpacity>
           ) : null}
         </View>
-        {canCallBack ? (
+        {hasMainAction ? (
           <SafeTouchableOpacity
-            className="ml-3 h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-bg-primary"
-            onPress={() => onCallBack?.(callLog.callType)}
-            activeOpacity={0.75}
+            className="mt-2.5 h-9 flex-row items-center justify-center overflow-hidden rounded-full bg-brand"
+            onPress={callBack}
+            activeOpacity={0.8}
+            hitSlop={4}
             accessibilityRole="button"
-            accessibilityLabel={callLog.callType === 'VIDEO' ? 'Video call back' : 'Call back'}
+            accessibilityLabel={actionLabel}
           >
             <MaterialIcons
-              name={callLog.callType === 'VIDEO' ? 'videocam' : 'call'}
+              name={isVideo ? 'videocam' : 'call'}
               size={16}
-              color={colors.brand.primary}
+              color={colors.text.inverse}
             />
+            <Text className="ml-1.5 font-sans text-sm2 font-semibold text-white">Call back</Text>
           </SafeTouchableOpacity>
         ) : null}
       </View>

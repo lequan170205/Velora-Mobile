@@ -37,6 +37,7 @@ import { useAddReaction, useRemoveReaction } from '../../../hooks/useMessageActi
 import { useReelDetail } from '../../../hooks/useReels'
 import { getResolvedMediaPosterUri, getResolvedMediaUri } from '../../../lib/chatMedia'
 import { promptReport } from '../../../lib/moderation/promptReport'
+import { getPersonName } from '../../../lib/personName'
 import { getReplyHeaderText, RECALLED_PREVIEW_TEXT } from '../../../lib/replyPreview'
 import { useAuthStore } from '../../../stores/authStore'
 import { getReelThumbnailCacheKey, stripSignedQuery } from '../ChatReelCard'
@@ -939,7 +940,7 @@ function getContextReplyPreview(
     (structuredPreview?.senderId ?? resolvedReplyTarget?.senderId) === currentUserId
       ? 'You'
       : structuredPreview?.senderName?.trim() ||
-        resolvedReplyTarget?.sender?.email?.split('@')[0] ||
+        getPersonName(resolvedReplyTarget?.sender) ||
         'Original message'
 
   const icon: ContextReplyPreview['icon'] =
@@ -990,12 +991,7 @@ function getContextReactionEntries(message: Message): [string, number][] {
 function getContextSenderLabel(message: Message, isOwn: boolean) {
   if (isOwn) return 'You'
 
-  const name =
-    message.sender && 'name' in message.sender && typeof message.sender.name === 'string'
-      ? message.sender.name.trim()
-      : ''
-
-  return name || message.sender?.email?.split('@')[0] || 'Someone'
+  return getPersonName(message.sender) || 'Someone'
 }
 
 function ContextMessagePreview({

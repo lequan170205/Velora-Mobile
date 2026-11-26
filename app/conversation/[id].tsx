@@ -519,7 +519,8 @@ export default function ChatScreen() {
 
       const layout = layoutByIdRef.current.get(item.id) ?? DEFAULT_MESSAGE_LAYOUT
       const isOwn = item.senderId === user?.id
-      const sender = item.sender ?? participantsMap.get(item.senderId)
+      // The participant carries the display name; the copy on the message often has only an email.
+      const sender = participantsMap.get(item.senderId) ?? item.sender
       const messageIdentityKey = getMessageIdentityKey(item)
       const replyToId = item.replyToId ?? item.reply_to_id
       const repliedMessage = replyToId ? (messageById.get(replyToId) ?? null) : null

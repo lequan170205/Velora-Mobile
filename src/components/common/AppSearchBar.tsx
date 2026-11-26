@@ -70,7 +70,8 @@ export const AppSearchBar = React.forwardRef<NativeTextInputRef, AppSearchBarPro
         <AppTextInput
           ref={ref}
           className={cn(
-            'flex-1 text-base text-text-primary',
+            // No lineHeight on a single-line input (see AuthField).
+            'flex-1 font-sans text-[15px] text-text-primary',
             iconPlacement === 'left' ? 'ml-2.5' : '',
             inputClassName,
             className,

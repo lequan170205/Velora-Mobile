@@ -41,6 +41,7 @@ import {
   useSendFriendRequest,
 } from '../../src/hooks/useFriendMutations'
 import { useFriends, useFriendshipStatus } from '../../src/hooks/useFriends'
+import { useManualRefresh } from '../../src/hooks/useManualRefresh'
 import { useReelsFeed } from '../../src/hooks/useReels'
 import { cn } from '../../src/lib/cn'
 import { promptReport } from '../../src/lib/moderation/promptReport'
@@ -239,7 +240,6 @@ export default function PublicProfileScreen() {
   const {
     data: profile,
     isLoading: isProfileLoading,
-    isFetching: isProfileFetching,
     refetch: refetchProfile,
   } = usePublicProfile(normalizedUsername)
   const reelsParams = useMemo(
@@ -262,14 +262,12 @@ export default function PublicProfileScreen() {
   const {
     data: friends = [],
     isPending: isFriendsPending,
-    isRefetching: isFriendsRefetching,
     refetch: refetchFriends,
   } = useFriends(profile?.id)
   const {
     data: reelsData,
     isPending: isReelsPending,
     isFetchingNextPage,
-    isRefetching: isReelsRefetching,
     hasNextPage,
     fetchNextPage,
     refetch: refetchReels,
@@ -289,8 +287,6 @@ export default function PublicProfileScreen() {
   const friendsValue = isFriendsPending && friends.length === 0 ? '...' : String(friends.length)
   const friendHighlights = friends.slice(0, 7)
   const extraFriendsCount = Math.max(friends.length - friendHighlights.length, 0)
-  const isRefreshing =
-    isProfileFetching || isStatusFetching || isFriendsRefetching || isReelsRefetching
 
   useEffect(() => {
     return () => {
@@ -439,9 +435,12 @@ export default function PublicProfileScreen() {
     [router],
   )
 
-  const handleRefresh = useCallback(() => {
-    void Promise.all([refetchProfile(), refetchStatus(), refetchFriends(), refetchReels()])
-  }, [refetchFriends, refetchProfile, refetchReels, refetchStatus])
+  const refreshProfile = useCallback(
+    () => Promise.all([refetchProfile(), refetchStatus(), refetchFriends(), refetchReels()]),
+    [refetchFriends, refetchProfile, refetchReels, refetchStatus],
+  )
+  const listRef = useRef<FlatList>(null)
+  const { isRefreshing, onRefresh: handleRefresh } = useManualRefresh(refreshProfile, listRef)
 
   // Read the latest list through a ref so the press/render callbacks stay stable while pages load.
   const publicReelsRef = useRef(publicReels)
@@ -497,6 +496,7 @@ export default function PublicProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg-primary" edges={['top']}>
       <FlatList
+        ref={listRef}
         data={publicReels}
         numColumns={3}
         columnWrapperStyle={{ gap: 2, marginBottom: 2 }}

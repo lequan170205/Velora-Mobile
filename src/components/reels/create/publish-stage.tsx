@@ -246,7 +246,7 @@ export function PublishStage({ controller }: { controller: ReelCreatorController
               Title
             </Text>
             <TextInput
-              className="mt-1 text-base2"
+              className="mt-1 text-[14px]"
               style={{ color: colors.reel.ink, padding: 0 }}
               placeholder="Name this reel"
               placeholderTextColor="rgba(46,36,30,0.38)"

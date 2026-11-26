@@ -43,6 +43,7 @@ import {
   useIncomingFriendRequests,
   useOutgoingFriendRequests,
 } from '../../src/hooks/useFriends'
+import { useManualRefresh } from '../../src/hooks/useManualRefresh'
 
 import type { FriendRequestSummary, FriendSummary } from '../../src/types/friend.types'
 
@@ -603,9 +604,10 @@ export default function FriendsScreen() {
       (cancel.isPending && cancel.variables?.requestId === requestId),
     [accept, cancel, reject],
   )
-  const refresh = useCallback(() => {
-    void activeQuery.refetch()
-  }, [activeQuery])
+  const { refetch: refetchActive } = activeQuery
+  const refreshSection = useCallback(() => refetchActive(), [refetchActive])
+  const listRef = useRef<FlatList>(null)
+  const { isRefreshing, onRefresh: refresh } = useManualRefresh(refreshSection, listRef)
   const loadMore = useCallback(() => {
     if (!hasNextPage || isFetchingNext) return
     if (section === 'received') {
@@ -825,6 +827,7 @@ export default function FriendsScreen() {
       ) : (
         <Animated.View key={section} entering={FadeIn.duration(200)} className="flex-1">
           <FlatList
+            ref={listRef}
             data={items}
             keyExtractor={(item) => item.value.id}
             renderItem={renderItem}
@@ -836,7 +839,7 @@ export default function FriendsScreen() {
             }}
             refreshControl={
               <RefreshControl
-                refreshing={activeQuery.isRefetching && !isFetchingNext}
+                refreshing={isRefreshing}
                 onRefresh={refresh}
                 colors={[colors.brand.tertiary]}
                 tintColor={colors.brand.tertiary}

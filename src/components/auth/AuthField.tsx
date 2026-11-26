@@ -60,10 +60,12 @@ export const AuthField = React.forwardRef<NativeTextInput, AuthFieldProps>(funct
         ) : leadingAccessory ? (
           leadingAccessory
         ) : null}
+        {/* Size only: a lineHeight (text-md etc.) on a single-line iOS input draws typed
+            text lower than the placeholder, so the field looks like it sinks. */}
         <TextInput
           keyboardAppearance="light"
           ref={ref}
-          className="ml-3 flex-1 text-md font-sans text-text-primary"
+          className="ml-3 flex-1 text-[16px] font-sans text-text-primary"
           placeholderTextColor={colors.text.tertiary}
           secureTextEntry={secureTextEntry}
           onFocus={(event) => {

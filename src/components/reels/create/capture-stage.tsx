@@ -186,12 +186,15 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
         )}
       </View>
 
-      <LinearGradient
-        colors={['rgba(0,0,0,0.72)', 'rgba(0,0,0,0.06)', 'rgba(0,0,0,0.92)']}
-        locations={[0, 0.46, 1]}
-        className="absolute inset-0"
-        pointerEvents="none"
-      />
+      {/* Scrim for the controls over video only: over the permission prompt it would dim the button. */}
+      {controller.selectedAsset || (hasCameraAccess && !cameraError) ? (
+        <LinearGradient
+          colors={['rgba(0,0,0,0.72)', 'rgba(0,0,0,0.06)', 'rgba(0,0,0,0.92)']}
+          locations={[0, 0.46, 1]}
+          className="absolute inset-0"
+          pointerEvents="none"
+        />
+      ) : null}
 
       <View className="absolute inset-x-0 top-0 px-5" style={{ paddingTop: insets.top + 8 }}>
         <View className="flex-row items-center justify-between">

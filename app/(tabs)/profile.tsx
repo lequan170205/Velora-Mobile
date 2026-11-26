@@ -28,6 +28,7 @@ import {
 import { ReelSeriesPickerSheet } from '../../src/components/reels/series/ReelSeriesPickerSheet'
 import { colors } from '../../src/constants/theme'
 import { useFriends } from '../../src/hooks/useFriends'
+import { useManualRefresh } from '../../src/hooks/useManualRefresh'
 import { useUpdateAvatar } from '../../src/hooks/useProfile'
 import {
   prefetchReelSeriesEpisodes,
@@ -300,12 +301,7 @@ export default function ProfileScreen() {
   const profileUserId = hasValidProfileUserId ? user?.id : undefined
   const [activeContentTab, setActiveContentTab] = useState<ProfileContentTab>('public')
   const [activeReelsVisibility, setActiveReelsVisibility] = useState<ReelVisibility>('public')
-  const {
-    data: friends = [],
-    isPending: isFriendsPending,
-    isRefetching: isFriendsRefetching,
-    refetch: refetchFriends,
-  } = useFriends()
+  const { data: friends = [], isPending: isFriendsPending, refetch: refetchFriends } = useFriends()
   const profileReelsParams = useMemo(
     () =>
       profileUserId
@@ -324,7 +320,6 @@ export default function ProfileScreen() {
     data: reelsData,
     isPending: isReelsPending,
     isFetchingNextPage,
-    isRefetching: isReelsRefetching,
     hasNextPage,
     fetchNextPage,
     refetch: refetchReels,
@@ -334,7 +329,6 @@ export default function ProfileScreen() {
   const {
     data: seriesData,
     isPending: isSeriesPending,
-    isRefetching: isSeriesRefetching,
     hasNextPage: hasNextSeriesPage,
     fetchNextPage: fetchNextSeriesPage,
     isFetchingNextPage: isFetchingNextSeriesPage,
@@ -418,15 +412,16 @@ export default function ProfileScreen() {
     }
   }, [updateAvatar])
 
-  const handleRefresh = useCallback(() => {
-    void Promise.all([
-      refetchFriends(),
-      activeContentTab === 'series' ? refetchSeries() : refetchReels(),
-    ])
-  }, [activeContentTab, refetchFriends, refetchReels, refetchSeries])
-
-  const isRefreshing =
-    isFriendsRefetching || (activeContentTab === 'series' ? isSeriesRefetching : isReelsRefetching)
+  const refreshProfile = useCallback(
+    () =>
+      Promise.all([
+        refetchFriends(),
+        activeContentTab === 'series' ? refetchSeries() : refetchReels(),
+      ]),
+    [activeContentTab, refetchFriends, refetchReels, refetchSeries],
+  )
+  const listRef = useRef<FlatList>(null)
+  const { isRefreshing, onRefresh: handleRefresh } = useManualRefresh(refreshProfile, listRef)
 
   // Read the latest list through a ref so the press/render callbacks stay stable while pages load.
   const profileReelsRef = useRef(profileReels)
@@ -512,6 +507,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg-primary" edges={['top']}>
       <FlatList
+        ref={listRef}
         data={contentRows}
         keyExtractor={contentRowKeyExtractor}
         renderItem={renderContentRow}

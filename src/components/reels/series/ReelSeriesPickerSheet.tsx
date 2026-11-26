@@ -177,7 +177,7 @@ export function ReelSeriesPickerSheet({
                 Title
               </Text>
               <TextInput
-                className="mt-1 text-base2 text-text-primary"
+                className="mt-1 text-[14px] text-text-primary"
                 placeholder="e.g. Vietnam food diary"
                 placeholderTextColor={colors.text.tertiary}
                 value={newTitle}

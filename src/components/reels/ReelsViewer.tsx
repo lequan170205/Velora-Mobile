@@ -2423,7 +2423,7 @@ export function ReelsViewer({
   if (isActiveError && reels.length === 0 && !shouldShowOfflineSkeleton && !shouldLoadPublicFeed) {
     return (
       <View className="flex-1 items-center justify-center bg-reel-canvas-dark px-6">
-        <StatusBar style="light" hidden={clearDisplay} />
+        {isFocused ? <StatusBar style="light" hidden={clearDisplay} /> : null}
 
         <View
           className="w-full max-w-[340px] items-center rounded-[32px] border border-white/14 bg-black/52 px-6 py-7"
@@ -2464,7 +2464,8 @@ export function ReelsViewer({
   return (
     <GestureDetector gesture={rootGesture}>
       <View className="flex-1 bg-reel-canvas-dark" onLayout={handleLayout}>
-        <StatusBar style="light" />
+        {/* Tabs stay mounted: without this the white status bar follows every other tab. */}
+        {isFocused ? <StatusBar style="light" /> : null}
 
         <Animated.View
           pointerEvents="none"

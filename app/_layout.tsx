@@ -1,4 +1,5 @@
 import '../src/global.css'
+import '../src/lib/nativewindInterop'
 
 import {
   Inter_400Regular,
