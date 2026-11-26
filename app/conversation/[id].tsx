@@ -34,6 +34,7 @@ import { useConversationPresence } from '../../src/hooks/conversation/useConvers
 import { useConversationReceiptModel } from '../../src/hooks/conversation/useConversationReceiptModel'
 import { useConversationSessionRuntime } from '../../src/hooks/conversation/useConversationSessionRuntime'
 import { useConversationTimelineController } from '../../src/hooks/conversation/useConversationTimelineController'
+import { useAiDataConsentGate } from '../../src/hooks/useAiDataConsentGate'
 import { useSustainedFlag } from '../../src/hooks/useSustainedFlag'
 import { safeCallErrorCode } from '../../src/lib/call/callDebug'
 import { groupWinnerAction } from '../../src/lib/call/groupWinnerAction'
@@ -61,6 +62,9 @@ const EMPTY_TYPERS: string[] = []
 /** A socket gap shorter than this is not worth a "Reconnecting" banner. */
 const RECONNECTING_BANNER_DELAY_MS = 3000
 
+/** Used while Velora AI is waiting for the user's consent: nothing is sent. */
+const ignoreSend = () => undefined
+
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const conversationId = id as string
@@ -87,6 +91,15 @@ export default function ChatScreen() {
   const isBotConversation = useChatStore(
     useCallback((state) => state.botConversationIds.has(conversationId), [conversationId]),
   )
+  // Velora AI sends messages to a third-party model; ask before the first one.
+  const aiDataConsent = useAiDataConsentGate({
+    enabled: isBotConversation,
+    userId: user?.id,
+    onDeclined: () => {
+      if (router.canGoBack()) router.back()
+      else router.replace('/')
+    },
+  })
   const isConversationRevoked = useChatStore(
     useCallback((state) => state.revokedConversationIds.has(conversationId), [conversationId]),
   )
@@ -752,8 +765,8 @@ export default function ChatScreen() {
               >
                 <MessageInput
                   ref={messageInputRef}
-                  onSend={handleSendText}
-                  onSendMedia={handleSendMedia}
+                  onSend={aiDataConsent.canSend ? handleSendText : ignoreSend}
+                  onSendMedia={aiDataConsent.canSend ? handleSendMedia : ignoreSend}
                   captionMedia={isBotConversation}
                   onChangeText={handleTyping}
                   onFocusChange={handleComposerFocusChange}

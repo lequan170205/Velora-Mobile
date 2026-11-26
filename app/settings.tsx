@@ -14,6 +14,12 @@ import { queryKeys } from '../src/constants/queryKeys'
 import { colors } from '../src/constants/theme'
 import { resetLocalDatabase } from '../src/database/DatabaseManager'
 import { useReelSavingMode } from '../src/hooks/useReelSavingMode'
+import {
+  AI_PROVIDER_NAME,
+  grantAiDataConsent,
+  hasAiDataConsent,
+  revokeAiDataConsent,
+} from '../src/lib/ai/aiDataConsent'
 import { authTokenSession } from '../src/lib/auth/tokenSession'
 import {
   removeFriendMutationsForViewer,
@@ -150,6 +156,29 @@ export default function SettingsScreen() {
   const { user, clearAuth } = useAuthStore()
   const { clearCache } = useChatStore()
   const { reelSavingModeEnabled, setReelSavingModeEnabled } = useReelSavingMode()
+  const [aiDataSharingEnabled, setAiDataSharingEnabled] = useState(false)
+
+  useEffect(() => {
+    if (!user?.id) return
+    let active = true
+    void hasAiDataConsent(user.id).then((granted) => {
+      if (active) setAiDataSharingEnabled(granted)
+    })
+    return () => {
+      active = false
+    }
+  }, [user?.id])
+
+  const handleAiDataSharingChange = useCallback(
+    (enabled: boolean) => {
+      if (!user?.id) return
+      setAiDataSharingEnabled(enabled)
+      void (enabled ? grantAiDataConsent(user.id) : revokeAiDataConsent(user.id)).catch(() =>
+        setAiDataSharingEnabled(!enabled),
+      )
+    },
+    [user?.id],
+  )
   const clearPendingFeedbackMessage = useProfileUiStore(
     (state) => state.clearPendingFeedbackMessage,
   )
@@ -437,6 +466,14 @@ export default function SettingsScreen() {
             label="Blocked accounts"
             onPress={() => router.push('/blocked-accounts')}
             showsChevron
+          />
+          <SettingsToggleRow
+            description={`Allow messages you send to Velora AI to be shared with ${AI_PROVIDER_NAME} to generate replies.`}
+            disabled={isBusy}
+            icon="smart-toy"
+            label="Velora AI data sharing"
+            onValueChange={handleAiDataSharingChange}
+            value={aiDataSharingEnabled}
           />
         </SettingsSection>
 
