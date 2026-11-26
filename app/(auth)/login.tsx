@@ -4,11 +4,14 @@ import {
   isErrorWithCode,
   statusCodes,
 } from '@react-native-google-signin/google-signin'
+import * as AppleAuthentication from 'expo-apple-authentication'
+import * as Crypto from 'expo-crypto'
 import { Link, useLocalSearchParams, useRouter } from 'expo-router'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Keyboard,
+  Platform,
   Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
@@ -53,6 +56,9 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  const [isAppleLoading, setIsAppleLoading] = useState(false)
+  // Sign in with Apple is offered on iOS beside Google (App Review guideline 4.8).
+  const [isAppleAvailable, setIsAppleAvailable] = useState(false)
   const [error, setError] = useState('')
   const [isEmailFocused, setIsEmailFocused] = useState(false)
   const [isPasswordFocused, setIsPasswordFocused] = useState(false)
@@ -66,6 +72,19 @@ export default function LoginScreen() {
       webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '',
       iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '',
     })
+  }, [])
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return
+    let mounted = true
+    AppleAuthentication.isAvailableAsync()
+      .then((available) => {
+        if (mounted) setIsAppleAvailable(available)
+      })
+      .catch(() => undefined)
+    return () => {
+      mounted = false
+    }
   }, [])
 
   useEffect(() => {
@@ -132,6 +151,52 @@ export default function LoginScreen() {
       setIsGoogleLoading(false)
     }
   }
+
+  const handleAppleLogin = async () => {
+    try {
+      setIsAppleLoading(true)
+      setError('')
+      // Apple embeds the SHA-256 of this nonce in the identity token; the server
+      // recomputes it from the raw value, so a captured token cannot be replayed.
+      const rawNonce = Crypto.randomUUID() + Crypto.randomUUID()
+      const hashedNonce = await Crypto.digestStringAsync(
+        Crypto.CryptoDigestAlgorithm.SHA256,
+        rawNonce,
+      )
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+        nonce: hashedNonce,
+      })
+      if (!credential.identityToken) {
+        throw new Error('No identity token present in Apple response.')
+      }
+      // Apple shares the name only on the first authorization.
+      const fullName = [credential.fullName?.givenName, credential.fullName?.familyName]
+        .filter(Boolean)
+        .join(' ')
+        .trim()
+      await authApi.verifyAppleToken({
+        identityToken: credential.identityToken,
+        nonce: rawNonce,
+        ...(fullName ? { fullName } : {}),
+      })
+      await resumePushTokenRegistration()
+      const meResponse = await authApi.me()
+      setUser(meResponse)
+      router.replace('/')
+    } catch (err: unknown) {
+      const code = (err as { code?: string } | null)?.code
+      if (code === 'ERR_REQUEST_CANCELED') return
+      setError('Sign in with Apple failed. Please try again.')
+    } finally {
+      setIsAppleLoading(false)
+    }
+  }
+
+  const isSocialBusy = isGoogleLoading || isAppleLoading
 
   return (
     <View className="flex-1 bg-surface-cream">
@@ -246,7 +311,7 @@ export default function LoginScreen() {
                 <AuthPrimaryButton
                   label="Sign in"
                   onPress={handleLogin}
-                  disabled={isGoogleLoading}
+                  disabled={isSocialBusy}
                   isLoading={isLoading}
                 />
               </View>
@@ -262,12 +327,12 @@ export default function LoginScreen() {
               <AppPressable
                 className="flex-row items-center justify-center rounded-full border border-border-warm-soft bg-white px-4 min-h-14 py-3"
                 onPress={handleGoogleLogin}
-                disabled={isLoading || isGoogleLoading}
+                disabled={isLoading || isSocialBusy}
                 activeOpacity={0.8}
                 accessibilityRole="button"
                 accessibilityLabel="Continue with Google"
                 accessibilityState={{
-                  disabled: isLoading || isGoogleLoading,
+                  disabled: isLoading || isSocialBusy,
                   busy: isGoogleLoading,
                 }}
               >
@@ -293,6 +358,22 @@ export default function LoginScreen() {
                   </>
                 )}
               </AppPressable>
+
+              {isAppleAvailable ? (
+                <View
+                  className="mt-3"
+                  pointerEvents={isLoading || isSocialBusy ? 'none' : 'auto'}
+                  style={{ opacity: isLoading || isSocialBusy ? 0.6 : 1 }}
+                >
+                  <AppleAuthentication.AppleAuthenticationButton
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                    cornerRadius={28}
+                    style={{ width: '100%', height: 56 }}
+                    onPress={handleAppleLogin}
+                  />
+                </View>
+              ) : null}
 
               <View className="flex-row flex-wrap items-center justify-center pt-3">
                 <Text

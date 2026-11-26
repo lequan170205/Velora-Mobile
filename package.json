@@ -48,6 +48,7 @@
     "date-fns": "^4.1.0",
     "event-target-shim": "6.0.2",
     "expo": "^54.0.33",
+    "expo-apple-authentication": "~8.0.8",
     "expo-auth-session": "~7.0.10",
     "expo-av": "~16.0.8",
     "expo-blur": "~15.0.8",

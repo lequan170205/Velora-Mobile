@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { OfflineNetworkToggle } from '@/components/dev/OfflineNetworkToggle'
 
+import { openLegalPage, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../src/constants/legal'
 import { queryKeys } from '../src/constants/queryKeys'
 import { colors } from '../src/constants/theme'
 import { resetLocalDatabase } from '../src/database/DatabaseManager'
@@ -452,6 +453,23 @@ export default function SettingsScreen() {
             isLoading={pendingAction === 'clear-local-database'}
             label="Clear local database"
             onPress={() => confirmAction('clear-local-database')}
+          />
+        </SettingsSection>
+
+        <SettingsSection title="About">
+          <SettingsActionRow
+            description="How Velora collects and uses your data."
+            icon="privacy-tip"
+            label="Privacy policy"
+            onPress={() => openLegalPage(PRIVACY_POLICY_URL)}
+            showsChevron
+          />
+          <SettingsActionRow
+            description="Rules for using Velora and how to report abuse."
+            icon="description"
+            label="Terms of use"
+            onPress={() => openLegalPage(TERMS_OF_USE_URL)}
+            showsChevron
           />
         </SettingsSection>
 

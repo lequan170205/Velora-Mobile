@@ -11,6 +11,7 @@ import { AuthField } from '../../src/components/auth/AuthField'
 import { AuthHeadline } from '../../src/components/auth/AuthHeadline'
 import { AuthPrimaryButton } from '../../src/components/auth/AuthPrimaryButton'
 import { ShortFormScreen } from '../../src/components/base/ShortFormScreen'
+import { openLegalPage, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../../src/constants/legal'
 import { colors } from '../../src/constants/theme'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -337,6 +338,26 @@ export default function RegisterScreen() {
                 isLoading={isSubmitting}
                 trailingIcon={step === steps.length - 1 ? 'check' : 'arrow-forward'}
               />
+
+              <Text className="mt-4 text-center text-sm font-sans text-text-secondary">
+                By creating an account you agree to the{' '}
+                <Text
+                  accessibilityRole="link"
+                  className="font-semibold text-brand-text"
+                  onPress={() => openLegalPage(TERMS_OF_USE_URL)}
+                >
+                  Terms of Use
+                </Text>{' '}
+                and{' '}
+                <Text
+                  accessibilityRole="link"
+                  className="font-semibold text-brand-text"
+                  onPress={() => openLegalPage(PRIVACY_POLICY_URL)}
+                >
+                  Privacy Policy
+                </Text>
+                .
+              </Text>
 
               {!isKeyboardVisible ? (
                 <>

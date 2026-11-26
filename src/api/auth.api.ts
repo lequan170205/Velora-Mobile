@@ -158,6 +158,12 @@ export const authApi = {
     await authTokenSession.installTokenPair(response.data, attempt)
     return response.data
   },
+  verifyAppleToken: async (data: { identityToken: string; nonce: string; fullName?: string }) => {
+    const attempt = authTokenSession.beginLoginAttempt()
+    const response = await apiClient.post<LoginResponse>('/auth/mobile/apple/verify', data)
+    await authTokenSession.installTokenPair(response.data, attempt)
+    return response.data
+  },
   resendVerificationEmail: async (email: string) => {
     const response = await apiClient.post<MessageResponse>('/auth/resend-verification', { email })
     return response.data

@@ -8,6 +8,7 @@
 import ExpoModulesCore
 import ExpoAdapterGoogleSignIn
 import Expo
+import ExpoAppleAuthentication
 import EXApplication
 import ExpoAsset
 import EXAV
@@ -48,6 +49,7 @@ public class ExpoModulesProvider: ModulesProvider {
     #if EXPO_CONFIGURATION_DEBUG
     return [
       ExpoFetchModule.self,
+      AppleAuthenticationModule.self,
       ApplicationModule.self,
       AssetModule.self,
       VideoViewModule.self,
@@ -88,6 +90,7 @@ public class ExpoModulesProvider: ModulesProvider {
     #else
     return [
       ExpoFetchModule.self,
+      AppleAuthenticationModule.self,
       ApplicationModule.self,
       AssetModule.self,
       VideoViewModule.self,
