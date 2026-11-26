@@ -36,6 +36,7 @@ import { colors, radius, typography } from '../../../constants/theme'
 import { useAddReaction, useRemoveReaction } from '../../../hooks/useMessageActions'
 import { useReelDetail } from '../../../hooks/useReels'
 import { getResolvedMediaPosterUri, getResolvedMediaUri } from '../../../lib/chatMedia'
+import { promptReport } from '../../../lib/moderation/promptReport'
 import { getReplyHeaderText, RECALLED_PREVIEW_TEXT } from '../../../lib/replyPreview'
 import { useAuthStore } from '../../../stores/authStore'
 import { getReelThumbnailCacheKey, stripSignedQuery } from '../ChatReelCard'
@@ -386,6 +387,18 @@ function MessageContextMenuInner({
     close()
   }
 
+  const handleReport = () => {
+    const reported = message
+    close()
+    if (!reported) return
+    void promptReport('Report message', {
+      targetType: 'message',
+      targetId: reported.id,
+      ...(reported.senderId ? { targetUserId: reported.senderId } : {}),
+      ...(conversationId ? { conversationId } : {}),
+    })
+  }
+
   const handleReactionPress = (emoji: string) => {
     if (!message || !user || !conversationId) return
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)
@@ -408,6 +421,7 @@ function MessageContextMenuInner({
     copy: handleCopy,
     recall: handleRecall,
     reply: handleReply,
+    report: handleReport,
     save: handleSave,
   }
 

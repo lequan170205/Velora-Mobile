@@ -25,6 +25,8 @@ interface ReelPlaybackOptionsSheetProps {
   captionLanguageStatus?: 'loading' | 'error' | null
   onRetryCaptionLanguage?: () => void
   onClearDisplay: () => void
+  /** Offered for reels by other people (App Review guideline 1.2). */
+  onReport?: () => void
   onClose?: () => void
 }
 
@@ -48,6 +50,7 @@ export function ReelPlaybackOptionsSheet({
   onRetryCaptionLanguage,
   onClearDisplay,
   onClose,
+  onReport,
 }: ReelPlaybackOptionsSheetProps) {
   const insets = useSafeAreaInsets()
 
@@ -231,6 +234,30 @@ export function ReelPlaybackOptionsSheet({
             </View>
             <MaterialIcons name="chevron-right" size={20} color={colors.text.tertiary} />
           </Pressable>
+
+          {onReport ? (
+            <Pressable
+              accessibilityHint="Sends a report about this reel to the moderators"
+              accessibilityLabel="Report reel"
+              accessibilityRole="button"
+              className="mt-3 flex-row items-center rounded-[24px] bg-surface-muted p-4"
+              onPress={() => {
+                sheetRef.current?.dismiss()
+                onReport()
+              }}
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-white">
+                <MaterialIcons name="flag" size={20} color={colors.status.error} />
+              </View>
+              <View className="ml-3 flex-1 pr-3">
+                <Text className="font-medium text-md text-status-error">Report reel</Text>
+                <Text className="font-sans mt-0.5 text-sm2 text-text-secondary">
+                  Tell us about inappropriate content
+                </Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={20} color={colors.text.tertiary} />
+            </Pressable>
+          ) : null}
 
           <Text className="font-sans mb-2 mt-5 text-xs2 uppercase tracking-[1.1px] text-text-muted">
             Playback speed

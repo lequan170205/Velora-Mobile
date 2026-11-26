@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { OfflineNetworkToggle } from '@/components/dev/OfflineNetworkToggle'
 
+import { moderationApi } from '../src/api/moderation.api'
 import { openLegalPage, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../src/constants/legal'
 import { queryKeys } from '../src/constants/queryKeys'
 import { colors } from '../src/constants/theme'
@@ -31,7 +32,8 @@ import { useProfileUiStore } from '../src/stores/profileUiStore'
 
 import type { SavedReelVideoStorageStats } from '../src/lib/reelVideoStorageStats'
 
-type SettingsAction = 'clear-cache' | 'clear-local-database' | 'clear-saved-reel-data' | 'sign-out'
+type SettingsAction =
+  'clear-cache' | 'clear-local-database' | 'clear-saved-reel-data' | 'sign-out' | 'delete-account'
 
 function SettingsSection({ children, title }: { children: React.ReactNode; title: string }) {
   return (
@@ -249,8 +251,18 @@ export default function SettingsScreen() {
         const logoutResult = await performLogoutPushTokenCleanup()
 
         if (!logoutResult.ok) {
-          setFeedbackMessage("Couldn't sign out. Try again.")
+          setFeedbackMessage(
+            action === 'delete-account'
+              ? "Couldn't delete your account. Try again."
+              : "Couldn't sign out. Try again.",
+          )
           return
+        }
+
+        // Push tokens are released first, while the session is still valid;
+        // the deletion then ends every session on the server.
+        if (action === 'delete-account') {
+          await moderationApi.deleteOwnAccount()
         }
 
         shouldClearAuth = true
@@ -280,14 +292,16 @@ export default function SettingsScreen() {
                 ? 'Failed to clear saved reel data'
                 : action === 'clear-cache'
                   ? 'Failed to clear cache'
-                  : 'Failed to sign out',
+                  : action === 'delete-account'
+                    ? "Couldn't delete your account. Try again."
+                    : 'Failed to sign out',
           )
         }
       } finally {
         pendingActionRef.current = null
 
         const clearedAuth =
-          action === 'sign-out' &&
+          (action === 'sign-out' || action === 'delete-account') &&
           shouldClearAuth &&
           authTokenSession.finishLogout(logoutGeneration, clearAuth)
         if (!clearedAuth && isMountedRef.current) {
@@ -327,6 +341,12 @@ export default function SettingsScreen() {
           message: 'This ends the current session on this device and clears the local cache.',
           title: 'Sign out?',
         },
+        'delete-account': {
+          confirm: 'Delete account',
+          message:
+            'Your name, e-mail, username, photo and sign-in details are erased and you are signed out everywhere. Messages you sent stay in other people\'s chats as "Deleted user". This cannot be undone.',
+          title: 'Delete your account?',
+        },
       }[action]
 
       Alert.alert(copy.title, copy.message, [
@@ -334,7 +354,11 @@ export default function SettingsScreen() {
         {
           text: copy.confirm,
           style:
-            action === 'clear-local-database' || action === 'sign-out' ? 'destructive' : 'default',
+            action === 'clear-local-database' ||
+            action === 'sign-out' ||
+            action === 'delete-account'
+              ? 'destructive'
+              : 'default',
           onPress: () => {
             void runAction(action)
           },
@@ -482,6 +506,15 @@ export default function SettingsScreen() {
             isLoading={pendingAction === 'sign-out'}
             label="Sign out"
             onPress={() => confirmAction('sign-out')}
+          />
+          <SettingsActionRow
+            description="Permanently erase your account and personal data."
+            disabled={isBusy}
+            icon="person-remove"
+            isDestructive
+            isLoading={pendingAction === 'delete-account'}
+            label="Delete account"
+            onPress={() => confirmAction('delete-account')}
           />
         </SettingsSection>
       </ScrollView>

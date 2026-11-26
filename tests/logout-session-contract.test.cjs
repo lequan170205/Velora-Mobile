@@ -14,11 +14,16 @@ test('settings keeps local auth until remote logout succeeds', () => {
   assert.match(source, /const logoutResult = await performLogoutPushTokenCleanup\(\)/)
   assert.match(
     source,
-    /if \(!logoutResult\.ok\) \{\s*setFeedbackMessage\("Couldn't sign out\. Try again\."\)\s*return/,
+    /if \(!logoutResult\.ok\) \{\s*setFeedbackMessage\([\s\S]{0,160}"Couldn't sign out\. Try again\.",?\s*\)\s*return/,
+  )
+  // Deleting the account signs out the same way, and only after the server succeeded.
+  assert.match(
+    source,
+    /\(action === 'sign-out' \|\| action === 'delete-account'\) &&\s*shouldClearAuth &&\s*authTokenSession\.finishLogout\(logoutGeneration, clearAuth\)/,
   )
   assert.match(
     source,
-    /action === 'sign-out' &&\s*shouldClearAuth &&\s*authTokenSession\.finishLogout\(logoutGeneration, clearAuth\)/,
+    /if \(action === 'delete-account'\) \{\s*await moderationApi\.deleteOwnAccount\(\)/,
   )
   assert.doesNotMatch(source, /if \(action === 'sign-out'\) \{\s*clearAuth\(\)/)
 })

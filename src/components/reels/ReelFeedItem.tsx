@@ -45,6 +45,7 @@ import {
   pinAuthorizedLocalReelPlayback,
   unpinAuthorizedLocalReelPlayback,
 } from '../../lib/localReelPlayback'
+import { promptReport } from '../../lib/moderation/promptReport'
 import { getInitials } from '../../lib/profile'
 import {
   isCurrentReelPlayerCallback,
@@ -2154,6 +2155,17 @@ const ReelFeedItemComponent = function ReelFeedItem({
           playbackSpeed={playbackSpeed}
           onPlaybackSpeedChange={onPlaybackSpeedChange}
           onClearDisplay={onClearDisplay}
+          {...(user?.id && reel.userId && reel.userId !== user.id
+            ? {
+                onReport: () => {
+                  void promptReport('Report reel', {
+                    targetType: 'reel',
+                    targetId: reel.id,
+                    targetUserId: reel.userId,
+                  })
+                },
+              }
+            : {})}
           onClose={handleClosePlaybackOptions}
         />
 

@@ -43,6 +43,7 @@ import {
 import { useFriends, useFriendshipStatus } from '../../src/hooks/useFriends'
 import { useReelsFeed } from '../../src/hooks/useReels'
 import { cn } from '../../src/lib/cn'
+import { promptReport } from '../../src/lib/moderation/promptReport'
 import { getInitials } from '../../src/lib/profile'
 import { stashReelRouteContext } from '../../src/lib/reelRouteContextStore'
 import { useAuthStore } from '../../src/stores/authStore'
@@ -385,6 +386,16 @@ export default function PublicProfileScreen() {
 
   const handleCloseProfileActions = useCallback(() => {}, [])
 
+  const handleReportUser = useCallback(() => {
+    if (!profile?.id || isOwnProfile) return
+    const reportedId = profile.id
+    void promptReport(`Report ${getHandleLabel(profile.username)}`, {
+      targetType: 'user',
+      targetId: reportedId,
+      targetUserId: reportedId,
+    })
+  }, [isOwnProfile, profile?.id, profile?.username])
+
   const handleBlockUser = useCallback(() => {
     if (!profile?.id || isOwnProfile || blockUser.isPending || blockSubmissionStartedRef.current) {
       return
@@ -717,6 +728,7 @@ export default function PublicProfileScreen() {
 
       <ProfileActionsMenu
         onBlock={handleBlockUser}
+        onReport={handleReportUser}
         onClose={handleCloseProfileActions}
         sheetRef={profileActionsSheetRef}
         username={getHandleLabel(profile.username)}

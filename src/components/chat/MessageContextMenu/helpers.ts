@@ -85,6 +85,8 @@ export function getAvailableMessageActions({
     if (action.id === 'recall') {
       return Boolean(onRecall) && isOwn && !isRecalled && !isExpired && !isRestrictedType
     }
+    // Anyone can report a message someone else sent (App Review guideline 1.2).
+    if (action.id === 'report') return !isOwn && !isRecalled && !isRestrictedType
 
     return false
   })

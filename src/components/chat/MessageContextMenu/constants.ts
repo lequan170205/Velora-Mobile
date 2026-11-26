@@ -4,7 +4,7 @@ import { colors } from '../../../constants/theme'
 
 import type { MD3Theme } from 'react-native-paper'
 
-export type MessageContextActionId = 'reply' | 'copy' | 'save' | 'recall'
+export type MessageContextActionId = 'reply' | 'copy' | 'save' | 'recall' | 'report'
 
 export interface MessageContextActionConfig {
   id: MessageContextActionId
@@ -61,6 +61,12 @@ export const MESSAGE_CONTEXT_ACTIONS: readonly MessageContextActionConfig[] = [
     id: 'recall',
     icon: 'delete-outline',
     label: 'Recall',
+    destructive: true,
+  },
+  {
+    id: 'report',
+    icon: 'flag',
+    label: 'Report',
     destructive: true,
   },
 ] as const

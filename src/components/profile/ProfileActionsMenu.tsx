@@ -16,6 +16,7 @@ export interface ProfileActionsMenuProps {
   visible?: boolean
   username: string
   onBlock: () => void
+  onReport?: () => void
   onClose: () => void
 }
 
@@ -24,6 +25,7 @@ export function ProfileActionsMenu({
   visible,
   username,
   onBlock,
+  onReport,
   onClose,
 }: ProfileActionsMenuProps) {
   const insets = useSafeAreaInsets()
@@ -130,6 +132,27 @@ export function ProfileActionsMenu({
               </View>
               <MaterialIcons name="chevron-right" size={20} color={colors.text.tertiary} />
             </Pressable>
+            {onReport ? (
+              <Pressable
+                accessibilityHint="Sends a report about this account to the moderators"
+                accessibilityLabel={`Report ${username}`}
+                accessibilityRole="button"
+                className="mt-3 flex-row items-center rounded-[24px] bg-surface-muted px-4 py-4"
+                disabled={isClosing}
+                onPress={() => close(onReport)}
+              >
+                <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-error">
+                  <MaterialIcons name="flag" size={20} color={colors.status.error} />
+                </View>
+                <View className="ml-3 flex-1">
+                  <Text className="font-medium text-md text-status-error">Report {username}</Text>
+                  <Text className="font-sans mt-1 text-sm2 text-text-secondary">
+                    Tell us about abusive or inappropriate behaviour
+                  </Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={20} color={colors.text.tertiary} />
+              </Pressable>
+            ) : null}
           </View>
         </View>
       </BottomSheetView>
