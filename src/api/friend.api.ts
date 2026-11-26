@@ -8,6 +8,7 @@ import type {
   FriendshipActionResponse,
   FriendshipStatusResponse,
   PaginatedFriendResults,
+  UserBlockActionResponse,
 } from '../types/friend.types'
 
 export const friendApi = {
@@ -71,11 +72,11 @@ export const friendApi = {
     return response.data
   },
   blockUser: async (userId: string) => {
-    const response = await apiClient.post<FriendshipActionResponse>(`/friends/${userId}/block`)
+    const response = await apiClient.post<UserBlockActionResponse>(`/friends/${userId}/block`)
     return response.data
   },
   unblockUser: async (userId: string) => {
-    const response = await apiClient.delete<FriendshipActionResponse>(`/friends/${userId}/block`)
+    const response = await apiClient.delete<UserBlockActionResponse>(`/friends/${userId}/block`)
     return response.data
   },
   getStatus: async (userId: string) => {

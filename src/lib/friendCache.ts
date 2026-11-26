@@ -61,31 +61,39 @@ export const removeFriendRequestsForUserFromPages = (
   data: FriendRequestPages | undefined,
   userId: string,
 ) => {
-  if (!data) return data
+  if (!data || !Array.isArray(data.pages)) return data
 
   return {
     ...data,
-    pages: data.pages.map((page) => ({
-      ...page,
-      items: page.items.filter((request) => request.user.id !== userId),
-    })),
+    pages: data.pages.map((page) =>
+      page && Array.isArray(page.items)
+        ? {
+            ...page,
+            items: page.items.filter((request) => request?.user?.id !== userId),
+          }
+        : page,
+    ),
   }
 }
 
 export const removeBlockedUserFromPages = (data: BlockedUserPages | undefined, userId: string) => {
-  if (!data) return data
+  if (!data || !Array.isArray(data.pages)) return data
 
   return {
     ...data,
-    pages: data.pages.map((page) => ({
-      ...page,
-      items: page.items.filter((blockedUser) => blockedUser.user.id !== userId),
-    })),
+    pages: data.pages.map((page) =>
+      page && Array.isArray(page.items)
+        ? {
+            ...page,
+            items: page.items.filter((blockedUser) => blockedUser?.user?.id !== userId),
+          }
+        : page,
+    ),
   }
 }
 
 export const removeUserFromFriendList = (friends: FriendSummary[] | undefined, userId: string) =>
-  friends?.filter((friend) => friend.user.id !== userId)
+  Array.isArray(friends) ? friends.filter((friend) => friend?.user?.id !== userId) : friends
 
 export const insertOrReplaceFriendSummary = (
   friends: FriendSummary[] | undefined,
@@ -137,7 +145,7 @@ export const removeFriendMutationsForViewer = (queryClient: QueryClient, viewerI
 export const removeUserFromRecommendedUsersCaches = (queryClient: QueryClient, userId: string) => {
   queryClient.setQueriesData<RecommendedPublicUserProfile[]>(
     { queryKey: ['users', 'recommended'] },
-    (users) => users?.filter((user) => user.id !== userId),
+    (users) => (Array.isArray(users) ? users.filter((user) => user.id !== userId) : users),
   )
 }
 
@@ -146,7 +154,7 @@ export const invalidateRecommendedUsersQueries = (queryClient: QueryClient) =>
 
 export const removeUserFromDiscoveryCaches = (queryClient: QueryClient, userId: string) => {
   queryClient.setQueriesData<PublicUserProfile[]>({ queryKey: ['users', 'discover'] }, (users) =>
-    users?.filter((user) => user.id !== userId),
+    Array.isArray(users) ? users.filter((user) => user.id !== userId) : users,
   )
 }
 
@@ -155,16 +163,19 @@ export const removeUserFromGlobalSearchCaches = (queryClient: QueryClient, userI
   queryClient.setQueriesData<GlobalSearchResponse>(
     { queryKey: [...queryKeys.search.all, 'global'] },
     (data) => {
-      if (!data) return data
+      if (!data || !Array.isArray(data.users) || !Array.isArray(data.reels)) return data
+
+      const users = data.users.filter((user) => user.id !== userId)
+      const reels = data.reels.filter((reel) => reel.userId !== userId)
 
       return {
         ...data,
-        users: data.users.filter((user) => user.id !== userId),
-        reels: data.reels.filter((reel) => reel.userId !== userId),
+        users,
+        reels,
         counts: {
           ...data.counts,
-          users: data.users.filter((user) => user.id !== userId).length,
-          reels: data.reels.filter((reel) => reel.userId !== userId).length,
+          users: users.length,
+          reels: reels.length,
         },
       }
     },
@@ -173,25 +184,35 @@ export const removeUserFromGlobalSearchCaches = (queryClient: QueryClient, userI
   queryClient.setQueriesData<InfiniteData<TagReelsPage>>(
     { queryKey: [...queryKeys.search.all, 'tag-reels'] },
     (data) =>
-      data && {
-        ...data,
-        pages: data.pages.map((page) => ({
-          ...page,
-          items: page.items.filter((reel) => reel.userId !== userId),
-        })),
-      },
+      data && Array.isArray(data.pages)
+        ? {
+            ...data,
+            pages: data.pages.map((page) =>
+              page && Array.isArray(page.items)
+                ? {
+                    ...page,
+                    items: page.items.filter((reel) => reel.userId !== userId),
+                  }
+                : page,
+            ),
+          }
+        : data,
   )
 }
 
 const removeCreatorFromReelPages = (data: ReelPages | undefined, creatorId: string) => {
-  if (!data) return data
+  if (!data || !Array.isArray(data.pages)) return data
 
   return {
     ...data,
-    pages: data.pages.map((page) => ({
-      ...page,
-      items: page.items.filter((reel) => reel.userId !== creatorId),
-    })),
+    pages: data.pages.map((page) =>
+      page && Array.isArray(page.items)
+        ? {
+            ...page,
+            items: page.items.filter((reel) => reel.userId !== creatorId),
+          }
+        : page,
+    ),
   }
 }
 
@@ -214,7 +235,7 @@ export const removeCreatorReelsFromAllCaches = (
   queryClient.setQueriesData<ReelContextResponse>(
     { queryKey: queryKeys.reels.contexts(viewerId) },
     (data) => {
-      if (!data) return data
+      if (!data || !Array.isArray(data.items)) return data
 
       const items = data.items.filter((reel) => reel.userId !== creatorId)
       const selectedIndex = Math.min(data.selectedIndex, Math.max(items.length - 1, 0))
@@ -224,7 +245,7 @@ export const removeCreatorReelsFromAllCaches = (
     },
   )
   queryClient.setQueryData<Reel[]>(queryKeys.reels.pendingCreated(viewerId), (reels) =>
-    reels?.filter((reel) => reel.userId !== creatorId),
+    Array.isArray(reels) ? reels.filter((reel) => reel.userId !== creatorId) : reels,
   )
   queryClient.removeQueries({
     predicate: (query) =>

@@ -22,6 +22,12 @@ export interface FriendshipActionResponse {
   conversationId?: string
 }
 
+export interface UserBlockActionResponse {
+  userId: string
+  blocked: boolean
+  message: string
+}
+
 export interface FriendshipStatusResponse {
   status: FriendshipState
   id?: string

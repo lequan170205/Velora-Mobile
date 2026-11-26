@@ -30,6 +30,10 @@ import { AppPressable } from '../../src/components/base/AppPressable'
 import { ShortFormScreen } from '../../src/components/base/ShortFormScreen'
 import { GoogleIcon } from '../../src/components/ui/GoogleIcon'
 import { colors } from '../../src/constants/theme'
+import {
+  resolvePasswordLoginError,
+  resolveSocialLoginHttpError,
+} from '../../src/lib/auth/loginErrors'
 import { resumePushTokenRegistration } from '../../src/lib/notifications/pushTokenOperationState'
 import { useAuthStore } from '../../src/stores/authStore'
 
@@ -93,6 +97,15 @@ export default function LoginScreen() {
     }
   }, [params.email])
 
+  const applySignInError = (resolution: ReturnType<typeof resolvePasswordLoginError>) => {
+    if (resolution.type === 'verify-email') {
+      router.push(`/verify-email?email=${encodeURIComponent(resolution.email)}`)
+      return
+    }
+
+    setError(resolution.message)
+  }
+
   const handleLogin = async () => {
     try {
       setIsLoading(true)
@@ -103,24 +116,20 @@ export default function LoginScreen() {
       setUser(meResponse)
       router.replace('/')
     } catch (err: unknown) {
-      const error = err as Error & { response?: { data?: { message?: string }; status?: number } }
-      if (error?.response?.status === 403) {
-        router.push(`/verify-email?email=${encodeURIComponent(email)}`)
-      } else {
-        const errorMsg = error?.response?.data?.message || 'Login failed'
-        setError(errorMsg)
-      }
+      applySignInError(resolvePasswordLoginError(err, email))
     } finally {
       setIsLoading(false)
     }
   }
 
   const handleGoogleLogin = async () => {
+    let googleEmail = email
     try {
       setIsGoogleLoading(true)
       setError('')
       await GoogleSignin.hasPlayServices()
       const userInfo = await GoogleSignin.signIn()
+      googleEmail = userInfo.data?.user?.email || email
 
       if (userInfo.data?.idToken) {
         await authApi.verifyGoogleToken({ idToken: userInfo.data.idToken })
@@ -132,7 +141,14 @@ export default function LoginScreen() {
         throw new Error('No ID token present in Google response.')
       }
     } catch (err: unknown) {
-      if (isErrorWithCode(err)) {
+      const httpResolution = resolveSocialLoginHttpError(
+        err,
+        googleEmail,
+        'Google Sign-In failed. Please try again.',
+      )
+      if (httpResolution) {
+        applySignInError(httpResolution)
+      } else if (isErrorWithCode(err)) {
         switch (err.code) {
           case statusCodes.SIGN_IN_CANCELLED:
             break
@@ -153,6 +169,7 @@ export default function LoginScreen() {
   }
 
   const handleAppleLogin = async () => {
+    let appleEmail = email
     try {
       setIsAppleLoading(true)
       setError('')
@@ -170,6 +187,7 @@ export default function LoginScreen() {
         ],
         nonce: hashedNonce,
       })
+      appleEmail = credential.email || email
       if (!credential.identityToken) {
         throw new Error('No identity token present in Apple response.')
       }
@@ -190,7 +208,16 @@ export default function LoginScreen() {
     } catch (err: unknown) {
       const code = (err as { code?: string } | null)?.code
       if (code === 'ERR_REQUEST_CANCELED') return
-      setError('Sign in with Apple failed. Please try again.')
+      const httpResolution = resolveSocialLoginHttpError(
+        err,
+        appleEmail,
+        'Sign in with Apple failed. Please try again.',
+      )
+      if (httpResolution) {
+        applySignInError(httpResolution)
+      } else {
+        setError('Sign in with Apple failed. Please try again.')
+      }
     } finally {
       setIsAppleLoading(false)
     }
