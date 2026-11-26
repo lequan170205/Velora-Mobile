@@ -1,4 +1,4 @@
-import { MaterialIcons } from '@expo/vector-icons'
+import { Ionicons, MaterialIcons } from '@expo/vector-icons'
 import {
   GoogleSignin,
   isErrorWithCode,
@@ -387,19 +387,33 @@ export default function LoginScreen() {
               </AppPressable>
 
               {isAppleAvailable ? (
-                <View
-                  className="mt-3"
-                  pointerEvents={isLoading || isSocialBusy ? 'none' : 'auto'}
-                  style={{ opacity: isLoading || isSocialBusy ? 0.6 : 1 }}
+                // Same shape, height, font and weight as the Google button above, so the two
+                // sign-in options read as one set. Apple's guidelines allow a custom button
+                // with the Apple logo, black fill and white "Continue with Apple" text.
+                <AppPressable
+                  className="mt-3 flex-row items-center justify-center rounded-full bg-black px-4 min-h-14 py-3"
+                  onPress={handleAppleLogin}
+                  disabled={isLoading || isSocialBusy}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue with Apple"
+                  accessibilityState={{
+                    disabled: isLoading || isSocialBusy,
+                    busy: isAppleLoading,
+                  }}
                 >
-                  <AppleAuthentication.AppleAuthenticationButton
-                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                    cornerRadius={28}
-                    style={{ width: '100%', height: 56 }}
-                    onPress={handleAppleLogin}
-                  />
-                </View>
+                  {isAppleLoading ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name="logo-apple" size={23} color="#FFFFFF" />
+                  )}
+                  <Text
+                    className="ml-3 text-center text-md font-semibold text-white"
+                    style={{ flexShrink: 1 }}
+                  >
+                    Continue with Apple
+                  </Text>
+                </AppPressable>
               ) : null}
 
               <View className="flex-row flex-wrap items-center justify-center pt-3">

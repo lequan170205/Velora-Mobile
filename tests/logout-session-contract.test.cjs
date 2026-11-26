@@ -11,7 +11,7 @@ test('settings keeps local auth until remote logout succeeds', () => {
 
   assert.match(source, /let shouldClearAuth = false/)
   assert.match(source, /authTokenSession\.runLogoutCleanup\(logoutGeneration/)
-  assert.match(source, /const logoutResult = await performLogoutPushTokenCleanup\(\)/)
+  assert.match(source, /const logoutResult =[\s\S]{0,120}await performLogoutPushTokenCleanup\(\)/)
   assert.match(
     source,
     /if \(!logoutResult\.ok\) \{\s*setFeedbackMessage\([\s\S]{0,160}"Couldn't sign out\. Try again\.",?\s*\)\s*return/,
@@ -21,9 +21,10 @@ test('settings keeps local auth until remote logout succeeds', () => {
     source,
     /\(action === 'sign-out' \|\| action === 'delete-account'\) &&\s*shouldClearAuth &&\s*authTokenSession\.finishLogout\(logoutGeneration, clearAuth\)/,
   )
+  // Deletion must not log out first: that would revoke the session it needs.
   assert.match(
     source,
-    /if \(action === 'delete-account'\) \{\s*await moderationApi\.deleteOwnAccount\(\)/,
+    /action === 'delete-account'\s*\?\s*await performAccountDeletionCleanup\(\)\s*:\s*await performLogoutPushTokenCleanup\(\)/,
   )
   assert.doesNotMatch(source, /if \(action === 'sign-out'\) \{\s*clearAuth\(\)/)
 })

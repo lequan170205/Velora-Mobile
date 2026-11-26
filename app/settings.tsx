@@ -8,7 +8,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { OfflineNetworkToggle } from '@/components/dev/OfflineNetworkToggle'
 
-import { moderationApi } from '../src/api/moderation.api'
 import { openLegalPage, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../src/constants/legal'
 import { queryKeys } from '../src/constants/queryKeys'
 import { colors } from '../src/constants/theme'
@@ -26,6 +25,7 @@ import {
   removeFriendshipQueriesForViewer,
   removeBlockedUsersQueriesForViewer,
 } from '../src/lib/friendCache'
+import { performAccountDeletionCleanup } from '../src/lib/notifications/accountDeletionCleanup'
 import { performLogoutPushTokenCleanup } from '../src/lib/notifications/pushTokenLifecycle'
 import { clearTemporaryReelVideoCache } from '../src/lib/offlineReelVideoCache'
 import { removeRecommendationQueriesForUser } from '../src/lib/recommendationCache'
@@ -277,7 +277,10 @@ export default function SettingsScreen() {
           return
         }
 
-        const logoutResult = await performLogoutPushTokenCleanup()
+        const logoutResult =
+          action === 'delete-account'
+            ? await performAccountDeletionCleanup()
+            : await performLogoutPushTokenCleanup()
 
         if (!logoutResult.ok) {
           setFeedbackMessage(
@@ -286,12 +289,6 @@ export default function SettingsScreen() {
               : "Couldn't sign out. Try again.",
           )
           return
-        }
-
-        // Push tokens are released first, while the session is still valid;
-        // the deletion then ends every session on the server.
-        if (action === 'delete-account') {
-          await moderationApi.deleteOwnAccount()
         }
 
         shouldClearAuth = true
