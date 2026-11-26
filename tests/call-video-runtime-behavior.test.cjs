@@ -322,3 +322,32 @@ test('exception context is attached without rejecting a waiter for another comma
   await assert.doesNotReject(transportWait)
   assert.equal(registry.size, 0)
 })
+
+test('a peer video producer announced during setup survives the older accept snapshot', () => {
+  // Accept snapshot (taken before setup) has no video yet; the peer's camera
+  // producer arrived live while this device was still creating transports.
+  const closed = new Set()
+  const registry = new Map([['peer-video', true]])
+  const active = videoState.mergeLiveRemoteVideoProducerIds(
+    [],
+    registry.keys(),
+    [
+      ['queued-video', { kind: 'video', userId: 'peer' }],
+      ['own-video', { kind: 'video', userId: 'me' }],
+      ['peer-audio', { kind: 'audio', userId: 'peer' }],
+    ],
+    'me',
+  )
+  assert.deepEqual([...active].sort(), ['peer-video', 'queued-video'])
+  videoState.reconcileRemoteVideoProducerTombstones(closed, ['peer-video', 'queued-video'], active)
+  assert.equal(videoState.isRemoteVideoProducerCurrent(closed, 'peer-video'), true)
+  assert.equal(videoState.isRemoteVideoProducerCurrent(closed, 'queued-video'), true)
+})
+
+test('the accept snapshot still tombstones a video producer no live event confirmed', () => {
+  const closed = new Set()
+  const active = videoState.mergeLiveRemoteVideoProducerIds(['snap-video'], [], [], 'me')
+  videoState.reconcileRemoteVideoProducerTombstones(closed, ['old-video', 'snap-video'], active)
+  assert.equal(videoState.isRemoteVideoProducerCurrent(closed, 'old-video'), false)
+  assert.equal(videoState.isRemoteVideoProducerCurrent(closed, 'snap-video'), true)
+})

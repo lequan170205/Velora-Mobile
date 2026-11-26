@@ -81,6 +81,29 @@ export const reconcileRemoteVideoProducerTombstones = (
 }
 
 /**
+ * The accept snapshot is taken by the server before this device starts its
+ * media setup, and the registry is cleared when setup starts. Any remote video
+ * producer the registry or the queue learned since then came from a live
+ * new_producer event, which is newer than the snapshot. Keep those ids so the
+ * snapshot reconcile does not tombstone a producer the peer created while this
+ * device was still building its transports (the peer's camera would otherwise
+ * stay "off" for the whole call).
+ */
+export const mergeLiveRemoteVideoProducerIds = (
+  snapshotProducerIds: Iterable<string>,
+  liveRegistryProducerIds: Iterable<string>,
+  queuedProducers: Iterable<[string, { kind: string; userId: string }]>,
+  currentUserId: string | null | undefined,
+) => {
+  const merged = new Set(snapshotProducerIds)
+  for (const producerId of liveRegistryProducerIds) merged.add(producerId)
+  for (const [producerId, producer] of queuedProducers) {
+    if (producer.kind === 'video' && producer.userId !== currentUserId) merged.add(producerId)
+  }
+  return merged
+}
+
+/**
  * A revisioned event may only advance a producer's state. Equal revisions are
  * deliberately accepted because a duplicate notification can carry the same
  * authoritative value after a reconnect.

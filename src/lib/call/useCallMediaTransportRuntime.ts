@@ -19,7 +19,11 @@ import {
 import { safeCallErrorCode, shortCallId } from './callDebug'
 import { isCallSetupCancelledError, isTerminalRemoteMediaError, stableJson } from './callPolicies'
 import { createCallRequestId, emitAndWaitForEvent } from './callSocket'
-import { boundedRetryDelay, shouldApplyRemoteVideoRevision } from './callVideoState'
+import {
+  boundedRetryDelay,
+  mergeLiveRemoteVideoProducerIds,
+  shouldApplyRemoteVideoRevision,
+} from './callVideoState'
 import {
   createMediasoupDevice,
   ensureMediasoupGlobalsRegistered,
@@ -870,10 +874,13 @@ export const useCallMediaTransportRuntime = ({
         (left, right) => Number(right.kind === 'audio') - Number(left.kind === 'audio'),
       )
       reconcileRemoteVideoSnapshot(
-        new Set(
+        mergeLiveRemoteVideoProducerIds(
           activeProducers
             .filter((producer) => producer.kind === 'video' && producer.userId !== currentUserId)
             .map((producer) => producer.producerId),
+          remoteVideoEnabledByProducerRef.current.keys(),
+          queuedRemoteProducerMapRef.current.entries(),
+          currentUserId,
         ),
       )
       for (const producer of activeProducers) {
@@ -975,6 +982,7 @@ export const useCallMediaTransportRuntime = ({
       isCallSetupCurrent,
       localStreamRef,
       markRemoteVideoSnapshotReady,
+      queuedRemoteProducerMapRef,
       reconcileRemoteVideoSnapshot,
       recvTransportRef,
       remoteStreamRef,
