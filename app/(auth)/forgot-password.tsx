@@ -53,7 +53,7 @@ export default function ForgotPasswordScreen() {
       subtitle="We will send a 6-digit code to the email linked to your account."
       onBack={() => router.back()}
       progressActive={1}
-      progressTotal={2}
+      progressTotal={3}
       footer={
         <View>
           {error ? (

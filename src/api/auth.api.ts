@@ -148,6 +148,10 @@ export const authApi = {
     const response = await apiClient.post<MessageResponse>('/auth/forgot-password', { email })
     return response.data
   },
+  verifyResetCode: async (data: { email: string; token: string }) => {
+    const response = await apiClient.post<MessageResponse>('/auth/verify-reset-code', data)
+    return response.data
+  },
   resetPassword: async (data: Record<string, unknown>) => {
     const response = await apiClient.post<MessageResponse>('/auth/reset-password', data)
     return response.data

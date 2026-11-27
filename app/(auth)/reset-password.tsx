@@ -1,7 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useMemo, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BackHandler, Text, View } from 'react-native'
 
 import { authApi } from '../../src/api/auth.api'
 import { AuthField } from '../../src/components/auth/AuthField'
@@ -11,6 +11,19 @@ import { OtpCodeInput } from '../../src/components/auth/OtpCodeInput'
 import { colors } from '../../src/constants/theme'
 
 import type { TextInput } from 'react-native'
+
+const CODE_LENGTH = 6
+
+type Step = 'code' | 'password' | 'done'
+
+type RequestError = Error & {
+  response?: { status?: number; data?: { message?: string | string[] } }
+}
+
+const getRequestMessage = (err: unknown) => {
+  const message = (err as RequestError).response?.data?.message
+  return Array.isArray(message) ? message[0] : message
+}
 
 export default function ResetPasswordScreen() {
   const router = useRouter()
@@ -23,20 +36,67 @@ export default function ResetPasswordScreen() {
   }, [params.email])
   const sent = Array.isArray(params.sent) ? params.sent[0] : params.sent
 
+  const [step, setStep] = useState<Step>('code')
   const [token, setToken] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
-  const [isCompleted, setIsCompleted] = useState(false)
 
   const notice = sent === '1' ? `Reset code sent to ${email}.` : ''
 
-  const handleReset = async () => {
-    if (token.trim().length < 6) {
+  const goBack = () => {
+    if (step === 'password') {
+      setError('')
+      setStep('code')
+      return
+    }
+    router.back()
+  }
+
+  // Android back on the password step returns to the code step, like the header arrow.
+  useEffect(() => {
+    if (step !== 'password') return
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setError('')
+      setStep('code')
+      return true
+    })
+    return () => subscription.remove()
+  }, [step])
+
+  useEffect(() => {
+    if (step === 'password') newPasswordInputRef.current?.focus()
+  }, [step])
+
+  const handleVerify = async (code = token) => {
+    if (isLoading) return
+
+    if (code.trim().length < CODE_LENGTH) {
       setError('Enter the 6-digit reset code.')
       return
     }
+
+    try {
+      setIsLoading(true)
+      setError('')
+      await authApi.verifyResetCode({ email, token: code.trim() })
+      setStep('password')
+    } catch (err: unknown) {
+      setError(getRequestMessage(err) || 'Could not verify the reset code.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleCodeChange = (nextCode: string) => {
+    setToken(nextCode)
+    if (error) setError('')
+    if (nextCode.length === CODE_LENGTH) void handleVerify(nextCode)
+  }
+
+  const handleReset = async () => {
+    if (isLoading) return
 
     if (!newPassword) {
       setError('Create a new password.')
@@ -52,38 +112,52 @@ export default function ResetPasswordScreen() {
       setIsLoading(true)
       setError('')
       await authApi.resetPassword({ email, token: token.trim(), newPassword })
-      setIsCompleted(true)
+      setStep('done')
     } catch (err: unknown) {
-      const requestError = err as Error & {
-        response?: { data?: { message?: string | string[] } }
+      const message = getRequestMessage(err)
+      // The code expired or was used between steps: send the user back to enter a new one.
+      if ((err as RequestError).response?.status === 400) {
+        setToken('')
+        setStep('code')
+        setError(message || 'This reset code is no longer valid. Request a new one.')
+        return
       }
-      const errorMessage = requestError.response?.data?.message
-      const resolvedMessage = Array.isArray(errorMessage) ? errorMessage[0] : errorMessage
-      setError(resolvedMessage || 'Failed to reset password.')
+      setError(message || 'Failed to reset password.')
     } finally {
       setIsLoading(false)
     }
   }
 
+  const title =
+    step === 'done'
+      ? 'Password updated'
+      : step === 'password'
+        ? 'Create a new password'
+        : 'Enter your reset code'
+
+  const subtitle =
+    step === 'done' ? (
+      'Your account is ready. Use your new password the next time you sign in.'
+    ) : step === 'password' ? (
+      <Text className="text-base2 font-sans leading-6 text-text-secondary">
+        Choose a new password for <Text className="font-semibold text-text-primary">{email}</Text>.
+      </Text>
+    ) : (
+      <Text className="text-base2 font-sans leading-6 text-text-secondary">
+        Enter the 6-digit code sent to{' '}
+        <Text className="font-semibold text-text-primary">{email}</Text>.
+      </Text>
+    )
+
   return (
     <AuthFlowLayout
-      title={isCompleted ? 'Password updated' : 'Create a new password'}
-      subtitle={
-        isCompleted ? (
-          'Your account is ready. Use your new password the next time you sign in.'
-        ) : (
-          <Text className="text-base2 font-sans leading-6 text-text-secondary">
-            Enter the reset code sent to{' '}
-            <Text className="font-semibold text-text-primary">{email}</Text> and choose a new
-            password.
-          </Text>
-        )
-      }
-      onBack={() => router.back()}
-      progressActive={2}
-      progressTotal={2}
+      title={title}
+      subtitle={subtitle}
+      onBack={goBack}
+      progressActive={step === 'code' ? 2 : 3}
+      progressTotal={3}
       footer={
-        isCompleted ? (
+        step === 'done' ? (
           <AuthPrimaryButton
             label="Back to sign in"
             onPress={() => router.replace(`/(auth)/login?email=${encodeURIComponent(email)}`)}
@@ -98,18 +172,28 @@ export default function ResetPasswordScreen() {
               </View>
             ) : null}
 
-            <AuthPrimaryButton
-              label="Update password"
-              onPress={handleReset}
-              disabled={isLoading}
-              isLoading={isLoading}
-              trailingIcon="check"
-            />
+            {step === 'code' ? (
+              <AuthPrimaryButton
+                label="Verify code"
+                onPress={() => handleVerify()}
+                disabled={isLoading}
+                isLoading={isLoading}
+                trailingIcon="arrow-forward"
+              />
+            ) : (
+              <AuthPrimaryButton
+                label="Update password"
+                onPress={handleReset}
+                disabled={isLoading}
+                isLoading={isLoading}
+                trailingIcon="check"
+              />
+            )}
           </View>
         )
       }
     >
-      {!isCompleted ? (
+      {step === 'code' ? (
         <>
           {notice ? (
             <View className="mb-4 rounded-[16px] bg-surface-accent px-4 py-3">
@@ -117,31 +201,29 @@ export default function ResetPasswordScreen() {
             </View>
           ) : null}
 
-          <View className="gap-4">
-            <OtpCodeInput
-              value={token}
-              onChangeText={setToken}
-              label="Reset code"
-              inputRef={otpInputRef}
-              hasError={Boolean(error)}
-              onSubmitEditing={() => newPasswordInputRef.current?.focus()}
-            />
-
-            <AuthField
-              ref={newPasswordInputRef}
-              label="New password"
-              icon="lock-outline"
-              placeholder="At least 8 characters"
-              value={newPassword}
-              onChangeText={setNewPassword}
-              autoCorrect={false}
-              secureTextEntry={!showPassword}
-              onToggleSecure={() => setShowPassword((currentValue) => !currentValue)}
-              returnKeyType="done"
-              onSubmitEditing={handleReset}
-            />
-          </View>
+          <OtpCodeInput
+            value={token}
+            onChangeText={handleCodeChange}
+            label="Reset code"
+            inputRef={otpInputRef}
+            hasError={Boolean(error)}
+            onSubmitEditing={() => handleVerify()}
+          />
         </>
+      ) : step === 'password' ? (
+        <AuthField
+          ref={newPasswordInputRef}
+          label="New password"
+          icon="lock-outline"
+          placeholder="At least 8 characters"
+          value={newPassword}
+          onChangeText={setNewPassword}
+          autoCorrect={false}
+          secureTextEntry={!showPassword}
+          onToggleSecure={() => setShowPassword((currentValue) => !currentValue)}
+          returnKeyType="done"
+          onSubmitEditing={handleReset}
+        />
       ) : (
         <View className="rounded-[20px] border border-border-warm bg-surface-card px-5 py-6">
           <View className="h-12 w-12 items-center justify-center rounded-[16px] bg-brand-soft">
