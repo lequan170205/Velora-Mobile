@@ -12,7 +12,16 @@ import * as Crypto from 'expo-crypto'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import React, { useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, {
   Extrapolation,
@@ -362,6 +371,64 @@ type ReelCommentsSheetProps = {
   onCommentCountChange: (count: number) => void
   // Reports the sheet's real state (presented / fully dismissed), however it changed.
   onOpenChange: (open: boolean) => void
+  // Ready-made questions shown above the comments; tapping one asks the Velora bot about this reel.
+  askQuestions?: string[]
+  onAskQuestion?: (question: string) => void
+  // The question being sent, if any; every chip is disabled until it finishes.
+  pendingAskQuestion?: string | null
+}
+
+function AskBotQuestions({
+  questions,
+  pendingQuestion,
+  onAsk,
+}: {
+  questions: string[]
+  pendingQuestion: string | null
+  onAsk: (question: string) => void
+}) {
+  const colors = useThemeColors()
+
+  return (
+    <View className="pb-3 pt-1">
+      <View className="mb-2 flex-row items-center">
+        <Ionicons name="sparkles-outline" size={14} color={colors.brand.primary} />
+        <Text className="font-sans ml-1.5 text-xs2 font-semibold text-text-secondary">
+          Ask Velora AI about this reel
+        </Text>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 8 }}
+      >
+        {questions.map((question) => {
+          const isPending = pendingQuestion === question
+          return (
+            <Pressable
+              key={question}
+              accessibilityRole="button"
+              accessibilityLabel={`Ask Velora AI: ${question}`}
+              accessibilityState={{ disabled: pendingQuestion !== null, busy: isPending }}
+              disabled={pendingQuestion !== null}
+              onPress={() => onAsk(question)}
+              className="min-h-[44px] flex-row items-center rounded-full border border-border-light bg-brand-soft px-3.5"
+            >
+              {isPending ? (
+                <ActivityIndicator
+                  size="small"
+                  color={colors.brand.primary}
+                  style={{ marginRight: 6 }}
+                />
+              ) : null}
+              <Text className="font-sans text-sm2 font-semibold text-brand">{question}</Text>
+            </Pressable>
+          )
+        })}
+      </ScrollView>
+    </View>
+  )
 }
 
 // Opened and closed through the imperative handle rather than a `visible` prop: a tap always
@@ -377,6 +444,9 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
       animatedPosition,
       onCommentCountChange,
       onOpenChange,
+      askQuestions,
+      onAskQuestion,
+      pendingAskQuestion = null,
     },
     ref,
   ) {
@@ -570,6 +640,13 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
             keyboardDismissMode="on-drag"
             contentContainerStyle={styles.listContent}
           >
+            {askQuestions?.length && onAskQuestion ? (
+              <AskBotQuestions
+                questions={askQuestions}
+                pendingQuestion={pendingAskQuestion}
+                onAsk={onAskQuestion}
+              />
+            ) : null}
             <ReelDetailsHeader details={details} />
             <View className="-mx-5 h-px bg-border-light" />
             <CommentList

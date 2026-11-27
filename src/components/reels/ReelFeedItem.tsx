@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Alert,
   AppState,
   StyleSheet,
   Text,
@@ -31,6 +32,7 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
 import { commentCount } from '../../api/reelComments.api'
 import { colors } from '../../constants/theme'
+import { useAskBotAboutReel } from '../../hooks/useAskBotAboutReel'
 import {
   useReelDetail,
   prefetchReelSeriesEpisodes,
@@ -61,6 +63,7 @@ import {
   createPlaybackCandidateAttempts,
   tryPlaybackCandidate,
 } from '../../lib/reelPublishRecovery'
+import { buildReelAskQuestions, canAskBotAboutReel } from '../../lib/reels/reelAskQuestions'
 import {
   canBoostReelSpeed,
   getReelTouchZone,
@@ -468,6 +471,7 @@ const ReelFeedItemComponent = function ReelFeedItem({
     resetKey: user?.id,
     onOpenChange: onCommentsOpenChange,
   })
+  const askBot = useAskBotAboutReel()
   const isCommentsOpen = comments.isOpen
   const [authoritativeCommentCount, setAuthoritativeCommentCount] = useState<number>()
   useEffect(() => {
@@ -2114,6 +2118,25 @@ const ReelFeedItemComponent = function ReelFeedItem({
               hashtags,
             }}
             onCommentCountChange={setAuthoritativeCommentCount}
+            {...(canAskBotAboutReel(displayReel)
+              ? {
+                  askQuestions: buildReelAskQuestions(durationSeconds),
+                  pendingAskQuestion: askBot.isPending ? askBot.variables.question : null,
+                  onAskQuestion: (question: string) => {
+                    if (askBot.isPending) return
+                    askBot.mutate(
+                      { reel: displayReel, question },
+                      {
+                        onError: (error) =>
+                          Alert.alert(
+                            'Could not ask Velora AI',
+                            error instanceof Error ? error.message : 'Please try again.',
+                          ),
+                      },
+                    )
+                  },
+                }
+              : {})}
           />
         ) : null}
 

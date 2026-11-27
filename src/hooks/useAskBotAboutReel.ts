@@ -1,0 +1,52 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+
+import { conversationApi } from '../api/conversation.api'
+import { queryKeys } from '../constants/queryKeys'
+import { createClientMessageId } from '../lib/clientMessageId'
+import { useChatStore } from '../stores/chatStore'
+
+import { useResolveBotConversation } from './useBotChat'
+import { useConversationNavigation } from './useConversationNavigation'
+import { ensureConversationInCache } from './useConversations'
+import { useShareReel } from './useReels'
+
+import type { Reel } from '../types/reel.types'
+
+type AskBotAboutReelVariables = { reel: Reel; question: string }
+
+/**
+ * Shares a reel with the bot and sends a question about it, then opens the bot chat.
+ * The reel goes first so the bot's answer is grounded in it; sharing alone does not start a bot turn.
+ */
+export function useAskBotAboutReel() {
+  const queryClient = useQueryClient()
+  const resolveBotConversation = useResolveBotConversation()
+  const shareReel = useShareReel()
+  const { markAsBotConversation } = useChatStore()
+  const { openConversation } = useConversationNavigation()
+
+  return useMutation({
+    mutationFn: async ({ reel, question }: AskBotAboutReelVariables) => {
+      const { conversationId, shouldRefreshConversations } = await resolveBotConversation()
+      await shareReel.mutateAsync({ id: reel.id, data: { conversationId }, reel })
+      await conversationApi.sendMessage(conversationId, {
+        clientMessageId: createClientMessageId(),
+        content: question,
+        type: 'text',
+      })
+      return { conversationId, shouldRefreshConversations }
+    },
+    onSuccess: async ({ conversationId, shouldRefreshConversations }) => {
+      markAsBotConversation(conversationId)
+      if (shouldRefreshConversations) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.conversations.all })
+      }
+      // The question went over REST; refetch so it shows even if the socket event was missed.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.conversations.messages(conversationId),
+      })
+      await ensureConversationInCache(queryClient, conversationId)
+      openConversation(conversationId)
+    },
+  })
+}

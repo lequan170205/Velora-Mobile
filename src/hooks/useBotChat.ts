@@ -46,53 +46,64 @@ const isBotConversation = (conversation: Conversation, knownBotConversationIds: 
 }
 
 /**
+ * Finds the cached direct conversation with the bot, or creates it, and joins its socket room.
+ */
+export function useResolveBotConversation() {
+  const queryClient = useQueryClient()
+  const { isNetworkResolved, isOnline } = useNetworkStatus()
+  const { socket } = useSocket()
+  const { isBotConversation: isKnownBotConversation } = useChatStore()
+
+  return async () => {
+    const cachedConversations =
+      queryClient.getQueryData<Conversation[] | undefined>(queryKeys.conversations.all) ?? []
+    const knownBotConversationIds = new Set(
+      cachedConversations
+        .map((conversation) => (isKnownBotConversation(conversation.id) ? conversation.id : null))
+        .filter((conversationId): conversationId is string => Boolean(conversationId)),
+    )
+    const existingConversation = cachedConversations.find((conversation) =>
+      isBotConversation(conversation, knownBotConversationIds),
+    )
+
+    if (existingConversation) {
+      if (socket?.connected) {
+        socket.emit('join_conversation', existingConversation.id)
+      }
+
+      return {
+        conversationId: existingConversation.id,
+        shouldRefreshConversations: false,
+      }
+    }
+
+    if (isNetworkResolved && !isOnline) {
+      throw new Error(BOT_OFFLINE_ERROR_MESSAGE)
+    }
+
+    const conversation = await conversationApi.createBotConversation()
+    const conversationId = conversation.id
+
+    if (socket?.connected) {
+      socket.emit('join_conversation', conversationId)
+    }
+
+    return { conversationId, shouldRefreshConversations: true }
+  }
+}
+
+/**
  * Creates or retrieves the direct conversation with the bot.
  * The first user message should be sent from the chat screen via WebSocket.
  */
 export function useBotChat() {
   const queryClient = useQueryClient()
-  const { isNetworkResolved, isOnline } = useNetworkStatus()
-  const { socket } = useSocket()
-  const { isBotConversation: isKnownBotConversation, markAsBotConversation } = useChatStore()
+  const { markAsBotConversation } = useChatStore()
   const { openConversation } = useConversationNavigation()
+  const resolveBotConversation = useResolveBotConversation()
 
   return useMutation({
-    mutationFn: async () => {
-      const cachedConversations =
-        queryClient.getQueryData<Conversation[] | undefined>(queryKeys.conversations.all) ?? []
-      const knownBotConversationIds = new Set(
-        cachedConversations
-          .map((conversation) => (isKnownBotConversation(conversation.id) ? conversation.id : null))
-          .filter((conversationId): conversationId is string => Boolean(conversationId)),
-      )
-      const existingConversation = cachedConversations.find((conversation) =>
-        isBotConversation(conversation, knownBotConversationIds),
-      )
-
-      if (existingConversation) {
-        if (socket?.connected) {
-          socket.emit('join_conversation', existingConversation.id)
-        }
-
-        return {
-          conversationId: existingConversation.id,
-          shouldRefreshConversations: false,
-        }
-      }
-
-      if (isNetworkResolved && !isOnline) {
-        throw new Error(BOT_OFFLINE_ERROR_MESSAGE)
-      }
-
-      const conversation = await conversationApi.createBotConversation()
-      const conversationId = conversation.id
-
-      if (socket?.connected) {
-        socket.emit('join_conversation', conversationId)
-      }
-
-      return { conversationId, shouldRefreshConversations: true }
-    },
+    mutationFn: resolveBotConversation,
     onSuccess: async (data) => {
       const { conversationId, shouldRefreshConversations } = data
 
