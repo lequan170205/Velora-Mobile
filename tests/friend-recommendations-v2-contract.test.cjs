@@ -103,5 +103,14 @@ test('account search pages by cursor and keeps blocked users hidden', () => {
   assert.match(globalSearchHook, /filterBlockedUsers\(allUsers, blockedUsers\.blockedUserIds\)/)
   assert.match(searchScreen, /enabled: !isUserSearch/)
   assert.match(searchScreen, /onScroll=\{handleResultsScroll\}/)
-  assert.match(searchScreen, /!userSearch\.isFetchNextPageError/)
+  assert.match(searchScreen, /isError: userSearch\.isFetchNextPageError/)
+})
+
+test('suggested accounts page by offset and stop when a backend repeats a page', () => {
+  assert.match(recommendedUsersHook, /useInfiniteQuery/)
+  assert.match(recommendedUsersHook, /offset: pageParam/)
+  assert.match(recommendedUsersHook, /lastPage\.every\(\(user\) => earlierIds\.has\(user\.id\)\)/)
+  assert.match(friendCache, /InfiniteData<RecommendedPublicUserProfile\[\]>/)
+  assert.match(searchScreen, /fetchNextPage: fetchNextRecommendedUsers/)
+  assert.match(searchScreen, /fetchNextPage: recommendedFeed\.fetchNextPage/)
 })

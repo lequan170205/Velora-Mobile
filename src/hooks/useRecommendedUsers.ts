@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { useMemo, useRef } from 'react'
 
 import { userApi } from '../api/user.api'
 import { queryKeys } from '../constants/queryKeys'
@@ -11,6 +11,11 @@ import {
 import { useAuthStore } from '../stores/authStore'
 
 import { useBlockedUserIds, useFriends } from './useFriends'
+
+import type { RecommendedPublicUserProfile } from '../types/user.types'
+
+// Matches the backend's offset ceiling.
+const MAX_RECOMMENDED_USERS_OFFSET = 300
 
 const normalizeRecommendedUsersLimit = (limit?: number) => {
   if (!Number.isFinite(limit)) {
@@ -33,16 +38,43 @@ export function useRecommendedUsers(params: { enabled?: boolean; limit?: number 
   const feedSessionId = recommendationSessionRef.current.getFeedSessionId(userId)
   const limit = normalizeRecommendedUsersLimit(params.limit)
 
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: queryKeys.users.recommended({ userId: userId ?? null, feedSessionId, limit }),
-    queryFn: () => userApi.recommended({ limit, feedSessionId }),
+    queryFn: ({ pageParam }) =>
+      userApi.recommended({ limit, feedSessionId, ...(pageParam ? { offset: pageParam } : {}) }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages, lastOffset) => {
+      const nextOffset = lastOffset + limit
+      if (lastPage.length < limit || nextOffset > MAX_RECOMMENDED_USERS_OFFSET) {
+        return undefined
+      }
+
+      // A backend without offset paging repeats the first page: stop instead of looping.
+      const earlierIds = new Set(allPages.slice(0, -1).flatMap((page) => page.map((u) => u.id)))
+      return lastPage.every((user) => earlierIds.has(user.id)) ? undefined : nextOffset
+    },
     enabled: params.enabled ?? true,
     staleTime: 2 * 60_000,
   })
 
-  const visibleUsers = query.data
+  const allUsers = useMemo<RecommendedPublicUserProfile[] | undefined>(() => {
+    if (!query.data) {
+      return undefined
+    }
+
+    const seen = new Set<string>()
+    return query.data.pages.flat().filter((user) => {
+      if (seen.has(user.id)) {
+        return false
+      }
+      seen.add(user.id)
+      return true
+    })
+  }, [query.data])
+
+  const visibleUsers = allUsers
     ? filterBlockedUsers(
-        filterAcceptedFriendsFromRecommendedContacts(query.data, acceptedFriends),
+        filterAcceptedFriendsFromRecommendedContacts(allUsers, acceptedFriends),
         blockedUsers.blockedUserIds,
       )
     : undefined

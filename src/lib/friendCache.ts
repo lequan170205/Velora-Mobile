@@ -143,9 +143,17 @@ export const removeFriendMutationsForViewer = (queryClient: QueryClient, viewerI
 }
 
 export const removeUserFromRecommendedUsersCaches = (queryClient: QueryClient, userId: string) => {
-  queryClient.setQueriesData<RecommendedPublicUserProfile[]>(
+  queryClient.setQueriesData<InfiniteData<RecommendedPublicUserProfile[]>>(
     { queryKey: ['users', 'recommended'] },
-    (users) => (Array.isArray(users) ? users.filter((user) => user.id !== userId) : users),
+    (data) =>
+      data && Array.isArray(data.pages)
+        ? {
+            ...data,
+            pages: data.pages.map((page) =>
+              Array.isArray(page) ? page.filter((user) => user.id !== userId) : page,
+            ),
+          }
+        : data,
   )
 }
 

@@ -49,11 +49,12 @@ export const userApi = {
 
     return response.data
   },
-  recommended: async (params: { limit?: number; feedSessionId?: string } = {}) => {
+  recommended: async (params: { limit?: number; feedSessionId?: string; offset?: number } = {}) => {
     const response = await apiClient.get<RecommendedPublicUserProfile[]>('/users/recommended', {
       params: {
         limit: params.limit ?? 20,
         feedSessionId: params.feedSessionId,
+        ...(params.offset ? { offset: params.offset } : {}),
       },
     })
 

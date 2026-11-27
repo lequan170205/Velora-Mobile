@@ -606,6 +606,41 @@ function BrowseReelsFeed({
   )
 }
 
+function ResultsPageFooter({
+  isError,
+  isFetchingNextPage,
+  onRetry,
+  retryLabel,
+}: {
+  isError: boolean
+  isFetchingNextPage: boolean
+  onRetry: () => void
+  retryLabel: string
+}) {
+  if (isFetchingNextPage) {
+    return (
+      <View className="items-center py-4">
+        <ActivityIndicator color={fixedColors.brand.tertiary} size="small" />
+      </View>
+    )
+  }
+
+  if (!isError) {
+    return null
+  }
+
+  return (
+    <AppPressable
+      className="items-center py-4"
+      onPress={onRetry}
+      accessibilityRole="button"
+      accessibilityLabel={retryLabel}
+    >
+      <AppText className="font-sans text-sm2 text-brand">Couldn’t load more. Tap to retry.</AppText>
+    </AppPressable>
+  )
+}
+
 function SearchResultsPanel({
   backendType,
   debouncedQuery,
@@ -834,24 +869,6 @@ function SearchResultsPanel({
           onUserPress={onUserPress}
           users={contacts}
         />
-        {userSearch.isFetchingNextPage ? (
-          <View className="items-center py-4">
-            <ActivityIndicator color={fixedColors.brand.tertiary} size="small" />
-          </View>
-        ) : userSearch.isFetchNextPageError ? (
-          <AppPressable
-            className="items-center py-4"
-            onPress={() => {
-              void userSearch.fetchNextPage()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Retry loading more accounts"
-          >
-            <AppText className="font-sans text-sm2 text-brand">
-              Couldn’t load more. Tap to retry.
-            </AppText>
-          </AppPressable>
-        ) : null}
       </View>
     )
   }
@@ -949,6 +966,10 @@ export default function SearchScreen() {
   })
   const {
     data: recommendedUsers = [],
+    fetchNextPage: fetchNextRecommendedUsers,
+    hasNextPage: hasNextRecommendedUsers,
+    isFetchingNextPage: isFetchingNextRecommendedUsers,
+    isFetchNextPageError: isRecommendedUsersNextPageError,
     isError: isRecommendedUsersError,
     isLoading: isRecommendedUsersLoading,
     refetch: refetchRecommendedUsers,
@@ -1068,15 +1089,47 @@ export default function SearchScreen() {
     router.push('/(tabs)/friends?section=received')
   }, [router])
 
-  const { fetchNextPage: fetchNextUsers, hasNextPage: hasNextUsers } = userSearch
-  const canLoadMoreUsers =
-    selectedTab === 'contacts' &&
-    hasNextUsers &&
-    !userSearch.isFetchingNextPage &&
-    !userSearch.isFetchNextPageError
+  // Which paged list the search results scroll view is showing, if any.
+  const resultsPager = (() => {
+    if (selectedTab === 'contacts' && normalizedQuery.length > 0) {
+      return {
+        hasNextPage: Boolean(userSearch.hasNextPage),
+        isFetchingNextPage: userSearch.isFetchingNextPage,
+        isError: userSearch.isFetchNextPageError,
+        fetchNextPage: userSearch.fetchNextPage,
+        retryLabel: 'Retry loading more accounts',
+      }
+    }
+
+    if (shouldLoadRecommendedUsers) {
+      return {
+        hasNextPage: hasNextRecommendedUsers,
+        isFetchingNextPage: isFetchingNextRecommendedUsers,
+        isError: isRecommendedUsersNextPageError,
+        fetchNextPage: fetchNextRecommendedUsers,
+        retryLabel: 'Retry loading more suggested accounts',
+      }
+    }
+
+    if (isSearching && selectedTab === 'reels' && normalizedQuery.length === 0) {
+      return {
+        hasNextPage: recommendedFeed.hasNextPage,
+        isFetchingNextPage: recommendedFeed.isFetchingNextPage,
+        isError: recommendedFeed.isFetchNextPageError,
+        fetchNextPage: recommendedFeed.fetchNextPage,
+        retryLabel: 'Retry loading more reels',
+      }
+    }
+
+    return null
+  })()
+  const canLoadMoreResults = resultsPager
+    ? resultsPager.hasNextPage && !resultsPager.isFetchingNextPage && !resultsPager.isError
+    : false
+  const fetchNextResults = resultsPager?.fetchNextPage
   const handleResultsScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (!canLoadMoreUsers) {
+      if (!canLoadMoreResults || !fetchNextResults) {
         return
       }
 
@@ -1084,10 +1137,10 @@ export default function SearchScreen() {
       // Same lead as the reels grid's onEndReachedThreshold: start loading 0.6 screens early.
       const distanceFromEnd = contentSize.height - (contentOffset.y + layoutMeasurement.height)
       if (distanceFromEnd < layoutMeasurement.height * 0.6) {
-        void fetchNextUsers()
+        void fetchNextResults()
       }
     },
-    [canLoadMoreUsers, fetchNextUsers],
+    [canLoadMoreResults, fetchNextResults],
   )
 
   const activeFeed = activeTag ? tagFeed : recommendedFeed
@@ -1161,6 +1214,16 @@ export default function SearchScreen() {
               trendingTags={trendingTags}
               userSearch={userSearch}
             />
+            {resultsPager ? (
+              <ResultsPageFooter
+                isError={resultsPager.isError}
+                isFetchingNextPage={resultsPager.isFetchingNextPage}
+                onRetry={() => {
+                  void resultsPager.fetchNextPage()
+                }}
+                retryLabel={resultsPager.retryLabel}
+              />
+            ) : null}
           </ScrollView>
         </>
       ) : (
