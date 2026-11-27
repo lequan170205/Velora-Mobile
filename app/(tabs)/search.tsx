@@ -520,6 +520,7 @@ function BrowseReelsFeed({
   activeTag,
   bottomPadding,
   hasError,
+  hasNextPage,
   isFetchingNextPage,
   isLoading,
   isRefreshing,
@@ -534,6 +535,7 @@ function BrowseReelsFeed({
   activeTag: string | null
   bottomPadding: number
   hasError: boolean
+  hasNextPage: boolean
   isFetchingNextPage: boolean
   isLoading: boolean
   isRefreshing: boolean
@@ -551,6 +553,13 @@ function BrowseReelsFeed({
     ),
     [onReelPress, tileSize],
   )
+
+  // Pages are de-duplicated, so the loaded count is rarely a multiple of 3. While another page is
+  // coming, hold back the leftover tiles so the grid never ends on a half-empty row; they show up
+  // with the next page (or once the feed ends or fails).
+  const fullRowCount = reels.length - (reels.length % 3)
+  const visibleReels =
+    hasNextPage && !hasError && fullRowCount > 0 ? reels.slice(0, fullRowCount) : reels
 
   const emptyState = isLoading ? (
     <ReelThumbnailGridSkeleton count={12} tileSize={tileSize} />
@@ -582,7 +591,7 @@ function BrowseReelsFeed({
     <FlatList
       // Remount per tag so each topic starts at the top of its own grid.
       key={activeTag ?? 'for-you'}
-      data={reels}
+      data={visibleReels}
       keyExtractor={(reel) => reel.id}
       numColumns={3}
       renderItem={renderItem}
@@ -1241,6 +1250,7 @@ export default function SearchScreen() {
               activeTag={activeTag}
               bottomPadding={bottomPadding}
               hasError={activeFeed.isError}
+              hasNextPage={Boolean(activeFeed.hasNextPage)}
               isFetchingNextPage={activeFeed.isFetchingNextPage}
               isLoading={activeFeed.isLoading}
               isRefreshing={isRefreshing}
