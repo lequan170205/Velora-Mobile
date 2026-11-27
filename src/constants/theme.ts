@@ -67,7 +67,7 @@ export const shadows = {
     elevation: 4,
   },
   glow: {
-    shadowColor: '#FF6B2C',
+    shadowColor: '#CC4410',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.16,
     shadowRadius: 14,

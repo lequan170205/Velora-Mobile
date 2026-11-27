@@ -4,7 +4,9 @@ import type { StyleProp, TextStyle } from 'react-native'
 
 const TRACKING_PATTERN = /(?:^|\s)tracking-\[(-?\d*\.?\d+)px\](?=\s|$)/
 
-export const DEFAULT_MAX_FONT_SIZE_MULTIPLIER = 1.15
+// WCAG 1.4.4 asks that text can grow to 200% without losing content; the cap only stops runaway
+// sizes beyond that.
+export const DEFAULT_MAX_FONT_SIZE_MULTIPLIER = 2
 
 function extractTrackingFromClassName(className?: string): number | undefined {
   if (!className) {

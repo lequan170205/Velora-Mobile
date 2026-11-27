@@ -2,11 +2,14 @@
 // Plain CommonJS so tailwind.config.js (class names) and src/constants/theme.ts (inline styles)
 // read exactly the same values.
 
+// primary is dark enough for white text on it (4.8:1, WCAG 1.4.3) and for brand icons on white
+// (4.8:1, 1.4.11); the earlier #FF6B2C gave 2.8:1 and failed both. Light tints and glows elsewhere
+// still use rgba(255,107,44,a), which is decorative.
 const brand = {
-  primary: '#FF6B2C',
+  primary: '#CC4410',
   secondary: '#FF935B',
   tertiary: '#D85A21',
-  gradient: ['#FF6B2C', '#FF935B'],
+  gradient: ['#CC4410', '#E8541A'],
   // Deep orange for text on surfaces that stay white in both themes.
   ink: '#B24517',
 }
@@ -58,7 +61,7 @@ const fixedColors = {
   call,
   media,
   reel: { canvasDark: '#050505', accent: '#FF7A45' },
-  bubble: { outgoing: '#FF6B2C', outgoingText: '#FFFFFF' },
+  bubble: { outgoing: '#CC4410', outgoingText: '#FFFFFF' },
 }
 
 const lightColors = {
@@ -81,8 +84,9 @@ const lightColors = {
   },
   text: {
     primary: '#161616',
-    secondary: '#777777',
-    tertiary: '#A6A6A6',
+    // Secondary and tertiary text meet 4.5:1 on white and on the cream inputs (5.7:1 and 4.7:1).
+    secondary: '#666666',
+    tertiary: '#737373',
     subtle: '#BEBEBE',
     // Text on a filled brand, status or media colour.
     inverse: '#FFFFFF',
@@ -139,7 +143,7 @@ const lightColors = {
     placeholder: '#EFEFEF',
   },
   bubble: {
-    outgoing: '#FF6B2C',
+    outgoing: '#CC4410',
     incoming: '#F4F4F4',
     outgoingText: '#FFFFFF',
     incomingText: '#161616',
@@ -173,7 +177,8 @@ const darkColors = {
   text: {
     primary: '#F4F1EE',
     secondary: '#ABA39C',
-    tertiary: '#807870',
+    // 5.0:1 on the dark canvas (was 4.35:1).
+    tertiary: '#8A827A',
     subtle: '#5C5650',
     inverse: '#FFFFFF',
     onInverse: '#000000',
@@ -224,7 +229,7 @@ const darkColors = {
     placeholder: '#252220',
   },
   bubble: {
-    outgoing: '#FF6B2C',
+    outgoing: '#CC4410',
     incoming: '#282522',
     outgoingText: '#FFFFFF',
     incomingText: '#F4F1EE',

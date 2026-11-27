@@ -1,6 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons'
-import React, { useState } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import React, { useImperativeHandle, useRef, useState } from 'react'
+import { ActivityIndicator, Pressable, View } from 'react-native'
 
 import { useThemeColors } from '../../hooks/useThemeColors'
 import { cn } from '../../lib/cn'
@@ -58,9 +58,16 @@ export const AppSearchBar = React.forwardRef<NativeTextInputRef, AppSearchBarPro
     const hasValue = value.trim().length > 0
 
     const icon = <MaterialIcons name="search" size={iconSize} color={iconColor} />
+    const inputRef = useRef<NativeTextInputRef>(null)
+    useImperativeHandle(ref, () => inputRef.current as NativeTextInputRef)
 
     return (
-      <View
+      // The whole field focuses the input: only the text line used to respond to taps, which left
+      // most of the visible field dead (accessibility check of 27 November 2026). The wrapper is not
+      // an accessibility element itself, so screen readers still land on the input.
+      <Pressable
+        accessible={false}
+        onPress={() => inputRef.current?.focus()}
         className={cn(
           // Borderless warm cream input family shared with the auth screens.
           'flex-row items-center rounded-[20px]',
@@ -72,7 +79,7 @@ export const AppSearchBar = React.forwardRef<NativeTextInputRef, AppSearchBarPro
         {iconPlacement === 'left' ? icon : null}
 
         <AppTextInput
-          ref={ref}
+          ref={inputRef}
           className={cn(
             // No lineHeight on a single-line input (see AuthField).
             'flex-1 font-sans text-[15px] text-text-primary',
@@ -113,7 +120,7 @@ export const AppSearchBar = React.forwardRef<NativeTextInputRef, AppSearchBarPro
         ) : iconPlacement === 'right' ? (
           <View className="ml-3">{icon}</View>
         ) : null}
-      </View>
+      </Pressable>
     )
   },
 )

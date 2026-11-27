@@ -145,7 +145,7 @@ export function CallLogRow({
               className="ml-2 h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-surface-accent"
               onPress={callBack}
               activeOpacity={0.75}
-              hitSlop={4}
+              hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={actionLabel}
             >
@@ -162,7 +162,7 @@ export function CallLogRow({
             className="mt-2.5 h-9 flex-row items-center justify-center overflow-hidden rounded-full bg-brand"
             onPress={callBack}
             activeOpacity={0.8}
-            hitSlop={4}
+            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={actionLabel}
           >
