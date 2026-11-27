@@ -90,5 +90,18 @@ test('recommendation visibility safeguards are cache-only and limits stay within
   assert.match(recommendedUsersHook, /data: visibleUsers/)
   assert.doesNotMatch(recommendedUsersHook, /blockedUsers\.isVisibilityReady \? visibleUsers/)
   assert.match(friendsHook, /options: \{ enabled\?: boolean \} = \{\}/)
-  assert.match(globalSearchHook, /useBlockedUserIds\(\{ enabled: normalizedQuery\.length > 0 \}\)/)
+  assert.match(globalSearchHook, /const isEnabled = normalizedQuery\.length > 0 &&/)
+  assert.match(globalSearchHook, /useBlockedUserIds\(\{ enabled: isEnabled \}\)/)
+})
+
+test('account search pages by cursor and keeps blocked users hidden', () => {
+  assert.match(globalSearchHook, /export function useUserSearch/)
+  assert.match(
+    globalSearchHook,
+    /getNextPageParam: \(lastPage\) => lastPage\.nextCursor \?\? undefined/,
+  )
+  assert.match(globalSearchHook, /filterBlockedUsers\(allUsers, blockedUsers\.blockedUserIds\)/)
+  assert.match(searchScreen, /enabled: !isUserSearch/)
+  assert.match(searchScreen, /onScroll=\{handleResultsScroll\}/)
+  assert.match(searchScreen, /!userSearch\.isFetchNextPageError/)
 })

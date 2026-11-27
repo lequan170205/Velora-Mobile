@@ -30,7 +30,7 @@ import { colors as fixedColors } from '../../src/constants/theme'
 import { useBotChat } from '../../src/hooks/useBotChat'
 import { useConversationNavigation } from '../../src/hooks/useConversationNavigation'
 import { useFriendshipStatus } from '../../src/hooks/useFriends'
-import { useGlobalSearch } from '../../src/hooks/useGlobalSearch'
+import { useGlobalSearch, useUserSearch } from '../../src/hooks/useGlobalSearch'
 import { useRecommendedUsers } from '../../src/hooks/useRecommendedUsers'
 import { useRecommendedReelsFeed } from '../../src/hooks/useReels'
 import { useSearchTags } from '../../src/hooks/useSearchTags'
@@ -45,7 +45,7 @@ import type { FriendshipState } from '../../src/types/friend.types'
 import type { ReelFeedListItem } from '../../src/types/reel.types'
 import type { GlobalSearchType, PublicUserProfile } from '../../src/types/search.types'
 import type { RecommendedPublicUserProfile } from '../../src/types/user.types'
-import type { TextInput } from 'react-native'
+import type { NativeScrollEvent, NativeSyntheticEvent, TextInput } from 'react-native'
 
 const SEARCH_DEBOUNCE_MS = 400
 const ALL_CONTACTS_PREVIEW_LIMIT = 5
@@ -626,6 +626,7 @@ function SearchResultsPanel({
   selectedTab,
   tileSize,
   trendingTags,
+  userSearch,
 }: {
   backendType: GlobalSearchType
   debouncedQuery: string
@@ -646,15 +647,28 @@ function SearchResultsPanel({
   selectedTab: SearchTabKey
   tileSize: number
   trendingTags: { tag: string; reelCount: number }[]
+  userSearch: ReturnType<typeof useUserSearch>
 }) {
   const normalizedQuery = query.trim()
   const normalizedDebouncedQuery = debouncedQuery.trim()
   const { isNetworkResolved, isOnline } = useNetworkStatus()
-  const { data, isError, isFetching, isLoading, refetch } = useGlobalSearch({
+  // The Accounts tab pages through its own infinite query (owned by the screen's scroll view).
+  const isUserSearch = backendType === 'users'
+  const globalSearch = useGlobalSearch({
     q: normalizedDebouncedQuery,
     type: backendType,
     limit: SEARCH_LIMITS[backendType],
+    enabled: !isUserSearch,
   })
+  const { data, isError, isFetching, isLoading, refetch } = isUserSearch
+    ? {
+        data: userSearch.users ? { users: userSearch.users, reels: [], tags: [] } : undefined,
+        isError: userSearch.isError,
+        isFetching: userSearch.isFetching,
+        isLoading: userSearch.isLoading,
+        refetch: userSearch.refetch,
+      }
+    : globalSearch
 
   if (!normalizedQuery.length) {
     if (selectedTab === 'reels') {
@@ -820,6 +834,24 @@ function SearchResultsPanel({
           onUserPress={onUserPress}
           users={contacts}
         />
+        {userSearch.isFetchingNextPage ? (
+          <View className="items-center py-4">
+            <ActivityIndicator color={fixedColors.brand.tertiary} size="small" />
+          </View>
+        ) : userSearch.isFetchNextPageError ? (
+          <AppPressable
+            className="items-center py-4"
+            onPress={() => {
+              void userSearch.fetchNextPage()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading more accounts"
+          >
+            <AppText className="font-sans text-sm2 text-brand">
+              Couldn’t load more. Tap to retry.
+            </AppText>
+          </AppPressable>
+        ) : null}
       </View>
     )
   }
@@ -923,6 +955,11 @@ export default function SearchScreen() {
   } = useRecommendedUsers({
     enabled: shouldLoadRecommendedUsers,
     limit: 20,
+  })
+  const userSearch = useUserSearch({
+    q: debouncedQuery,
+    limit: SEARCH_LIMITS.users,
+    enabled: isSearching && selectedTab === 'contacts',
   })
   const tileSize = useMemo(() => (windowWidth - 4) / 3, [windowWidth])
   const recommendedReels = useMemo(
@@ -1031,6 +1068,28 @@ export default function SearchScreen() {
     router.push('/(tabs)/friends?section=received')
   }, [router])
 
+  const { fetchNextPage: fetchNextUsers, hasNextPage: hasNextUsers } = userSearch
+  const canLoadMoreUsers =
+    selectedTab === 'contacts' &&
+    hasNextUsers &&
+    !userSearch.isFetchingNextPage &&
+    !userSearch.isFetchNextPageError
+  const handleResultsScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!canLoadMoreUsers) {
+        return
+      }
+
+      const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent
+      // Same lead as the reels grid's onEndReachedThreshold: start loading 0.6 screens early.
+      const distanceFromEnd = contentSize.height - (contentOffset.y + layoutMeasurement.height)
+      if (distanceFromEnd < layoutMeasurement.height * 0.6) {
+        void fetchNextUsers()
+      }
+    },
+    [canLoadMoreUsers, fetchNextUsers],
+  )
+
   const activeFeed = activeTag ? tagFeed : recommendedFeed
   const handleBrowseEndReached = useCallback(() => {
     if (activeFeed.hasNextPage && !activeFeed.isFetchingNextPage) {
@@ -1075,6 +1134,8 @@ export default function SearchScreen() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             contentContainerStyle={{ paddingBottom: bottomPadding }}
+            onScroll={handleResultsScroll}
+            scrollEventThrottle={100}
           >
             <SearchResultsPanel
               backendType={backendType}
@@ -1098,6 +1159,7 @@ export default function SearchScreen() {
               selectedTab={selectedTab}
               tileSize={tileSize}
               trendingTags={trendingTags}
+              userSearch={userSearch}
             />
           </ScrollView>
         </>

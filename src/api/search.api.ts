@@ -30,6 +30,7 @@ const buildEmptySearchResponse = (
     reels: 0,
     tags: 0,
   },
+  nextCursor: null,
 })
 
 export async function getGlobalSearch(params: GlobalSearchParams): Promise<GlobalSearchResponse> {
@@ -45,6 +46,7 @@ export async function getGlobalSearch(params: GlobalSearchParams): Promise<Globa
       q: normalizedQuery,
       type: normalizedType,
       ...(typeof params.limit === 'number' ? { limit: params.limit } : {}),
+      ...(params.cursor ? { cursor: params.cursor } : {}),
     },
   })
 
@@ -53,6 +55,7 @@ export async function getGlobalSearch(params: GlobalSearchParams): Promise<Globa
     ...response.data,
     tags: response.data.tags ?? [],
     counts: { ...response.data.counts, tags: response.data.counts.tags ?? 0 },
+    nextCursor: response.data.nextCursor ?? null,
   }
 }
 

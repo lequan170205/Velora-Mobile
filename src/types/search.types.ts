@@ -9,6 +9,8 @@ export interface GlobalSearchParams {
   q: string
   type?: GlobalSearchType
   limit?: number
+  /** Accounts paging cursor; only honoured for type=users. */
+  cursor?: string
 }
 
 export interface SearchTagItem {
@@ -29,6 +31,8 @@ export interface GlobalSearchResponse {
     reels: number
     tags: number
   }
+  /** Next accounts page for type=users; null when done (or on backends without paging). */
+  nextCursor: string | null
 }
 
 export interface SearchSuggestionItem {

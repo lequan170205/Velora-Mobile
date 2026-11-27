@@ -181,6 +181,21 @@ export const removeUserFromGlobalSearchCaches = (queryClient: QueryClient, userI
     },
   )
 
+  queryClient.setQueriesData<InfiniteData<GlobalSearchResponse>>(
+    { queryKey: [...queryKeys.search.all, 'users'] },
+    (data) =>
+      data && Array.isArray(data.pages)
+        ? {
+            ...data,
+            pages: data.pages.map((page) =>
+              page && Array.isArray(page.users)
+                ? { ...page, users: page.users.filter((user) => user.id !== userId) }
+                : page,
+            ),
+          }
+        : data,
+  )
+
   queryClient.setQueriesData<InfiniteData<TagReelsPage>>(
     { queryKey: [...queryKeys.search.all, 'tag-reels'] },
     (data) =>
