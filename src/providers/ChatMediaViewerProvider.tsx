@@ -9,6 +9,7 @@ import {
   type ChatMediaViewerPresentationPayload,
   type MediaSourceFrame,
 } from '../components/chat/ChatMediaViewer'
+import { runAfterKeyboardCloses } from '../lib/runAfterKeyboardCloses'
 import { useRecalledMessageStore } from '../stores/recalledMessageStore'
 
 interface OpenChatMediaViewerOptions {
@@ -119,26 +120,29 @@ export function ChatMediaViewerProvider({ children }: { children: React.ReactNod
       })
     }
 
-    if (!options.sourceRef) {
-      presentViewer(null)
-      return
-    }
+    // The thumbnail is measured only once the keyboard has gone: the chat moves as it closes.
+    runAfterKeyboardCloses(() => {
+      if (!options.sourceRef) {
+        presentViewer(null)
+        return
+      }
 
-    scheduleOnUI((sourceRef) => {
-      'worklet'
-      const measured = measure(sourceRef)
-      scheduleOnRN(
-        presentViewer,
-        measured
-          ? {
-              height: measured.height,
-              width: measured.width,
-              x: measured.pageX,
-              y: measured.pageY,
-            }
-          : null,
-      )
-    }, options.sourceRef)
+      scheduleOnUI((sourceRef) => {
+        'worklet'
+        const measured = measure(sourceRef)
+        scheduleOnRN(
+          presentViewer,
+          measured
+            ? {
+                height: measured.height,
+                width: measured.width,
+                x: measured.pageX,
+                y: measured.pageY,
+              }
+            : null,
+        )
+      }, options.sourceRef)
+    })
   }, [])
 
   const replaceViewerItems = useCallback((ownerKey: string, items: ChatMediaGalleryItem[]) => {
