@@ -4,7 +4,7 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, AppState, RefreshControl, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, RefreshControl, View } from 'react-native'
 import Animated, {
   FadeInDown,
   ReduceMotion,
@@ -29,7 +29,11 @@ import { getDockedTabBarHeight } from '../../src/components/navigation/CustomTab
 import { colors } from '../../src/constants/theme'
 import { useBotChat } from '../../src/hooks/useBotChat'
 import { useConversationNavigation } from '../../src/hooks/useConversationNavigation'
-import { useConversations } from '../../src/hooks/useConversations'
+import {
+  useConversations,
+  useConversationSearch,
+  useConversationsPaging,
+} from '../../src/hooks/useConversations'
 import { useSendFriendRequest } from '../../src/hooks/useFriendMutations'
 import { useFriends, useIncomingFriendRequests } from '../../src/hooks/useFriends'
 import { useManualRefresh } from '../../src/hooks/useManualRefresh'
@@ -42,12 +46,12 @@ import { useStartDirectChat } from '../../src/hooks/useStartDirectChat'
 import { getNextConversationPreviewRefreshAt } from '../../src/lib/conversationPreviewTime'
 import {
   buildPeopleRail,
+  conversationMatchesSearch,
   filterInboxConversations,
   getGreeting,
   getHeaderAction,
   getInboxEmptyVariant,
 } from '../../src/lib/inboxHome'
-import { normalizeSearchText } from '../../src/lib/searchText'
 import { useSocket } from '../../src/providers/SocketProvider'
 import { useAuthStore } from '../../src/stores/authStore'
 import { useChatStore } from '../../src/stores/chatStore'
@@ -150,6 +154,12 @@ export default function ConversationsScreen() {
   const isFocused = useIsFocused()
   const insets = useSafeAreaInsets()
   const { data: conversations, isLoading, isError, refetch, fetchStatus } = useConversations()
+  const {
+    hasMore: hasMoreConversations,
+    isLoadingMore: isLoadingMoreConversations,
+    loadFailed: conversationsLoadFailed,
+    loadMore: loadMoreConversations,
+  } = useConversationsPaging(conversations)
   const { isConnected, requestPresence } = useSocket()
   const { openConversation, prefetchConversation, runConversationEntry } =
     useConversationNavigation()
@@ -163,6 +173,7 @@ export default function ConversationsScreen() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const deferredSearchQuery = useDeferredValue(searchQuery)
+  const conversationSearch = useConversationSearch(searchQuery)
   const [relativeTimeTick, setRelativeTimeTick] = useState(() => Date.now())
   const [filter, setFilter] = useState<InboxFilter>('all')
   const [friendNotice, setFriendNotice] = useState<string | null>(null)
@@ -251,30 +262,44 @@ export default function ConversationsScreen() {
   }, [refetch, refetchFriends, refetchRequests, refetchSuggestions, shouldSuggestPeople])
   const { isRefreshing, onRefresh: handleRefresh } = useManualRefresh(refreshInbox, listRef)
 
+  // Once the server has answered, search results replace the inbox; until then (and if the search
+  // fails) the loaded conversations are filtered here so typing never feels laggy or empty.
+  const showServerResults =
+    conversationSearch.isSearching && !conversationSearch.isPending && !conversationSearch.isError
+  const { results: serverResults } = conversationSearch
+
   const filteredConversations = useMemo(() => {
     if (!conversations) return []
 
-    const inFilter = filterInboxConversations(conversations, filter)
-    const normalizedQuery = normalizeSearchText(deferredSearchQuery)
-    if (!normalizedQuery) return inFilter
+    const viewerId = useAuthStore.getState().user?.id
+    // The server's answer is checked against the same rule, so an older server that ignores the
+    // search text can never show unrelated chats.
+    const source = showServerResults ? serverResults : conversations
+    return filterInboxConversations(source, filter).filter((conversation) =>
+      conversationMatchesSearch(conversation, deferredSearchQuery, viewerId),
+    )
+  }, [conversations, deferredSearchQuery, filter, serverResults, showServerResults])
 
-    return inFilter.filter((conversation) => {
-      if (conversation.isGroup && conversation.name) {
-        return normalizeSearchText(conversation.name).includes(normalizedQuery)
-      }
-
-      const otherParticipant = conversation.participants?.find(
-        (participant: ChatParticipant) => participant.id !== useAuthStore.getState().user?.id,
-      )
-      const otherName =
-        otherParticipant?.name ||
-        otherParticipant?.fullName ||
-        otherParticipant?.email?.split('@')[0] ||
-        ''
-
-      return normalizeSearchText(otherName).includes(normalizedQuery)
-    })
-  }, [conversations, deferredSearchQuery, filter])
+  // A chip (Unread, Groups) only sees what is loaded, so keep paging in the background until the
+  // whole inbox is there (the hook stops at a safety cap or on a failed request). Search does not
+  // need this: the server searches everything.
+  const isNarrowingInbox = filter !== 'all' && !conversationSearch.isSearching
+  useEffect(() => {
+    if (
+      isNarrowingInbox &&
+      hasMoreConversations &&
+      !isLoadingMoreConversations &&
+      !conversationsLoadFailed
+    ) {
+      void loadMoreConversations()
+    }
+  }, [
+    conversationsLoadFailed,
+    hasMoreConversations,
+    isLoadingMoreConversations,
+    isNarrowingInbox,
+    loadMoreConversations,
+  ])
 
   const unreadConversationCount = useMemo(
     () => filterInboxConversations(conversations ?? [], 'unread').length,
@@ -549,6 +574,36 @@ export default function ConversationsScreen() {
         data={filteredConversations}
         extraData={relativeTimeTick}
         renderItem={renderConversationItem}
+        onEndReached={() => {
+          if (showServerResults) {
+            if (conversationSearch.hasNextPage && !conversationSearch.isFetchingNextPage) {
+              void conversationSearch.fetchNextPage()
+            }
+            return
+          }
+          if (
+            !conversationSearch.isSearching &&
+            hasMoreConversations &&
+            !isLoadingMoreConversations
+          ) {
+            void loadMoreConversations()
+          }
+        }}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={
+          (
+            showServerResults
+              ? conversationSearch.isFetchingNextPage
+              : conversationSearch.isSearching
+                ? conversationSearch.isPending
+                : isLoadingMoreConversations ||
+                  (isNarrowingInbox && hasMoreConversations && !conversationsLoadFailed)
+          ) ? (
+            <View className="items-center py-5">
+              <ActivityIndicator color={colors.brand.primary} />
+            </View>
+          ) : null
+        }
         keyExtractor={(item, index) => item?.id ?? `conversation-${index}`}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -563,7 +618,7 @@ export default function ConversationsScreen() {
         }
         contentContainerStyle={{
           // Clear the docked frosted tab bar (no automatic insets — it is manual).
-          paddingBottom: getDockedTabBarHeight(insets.bottom) - insets.bottom + 16,
+          paddingBottom: getDockedTabBarHeight(insets.bottom) + 16,
         }}
         ListHeaderComponent={
           hasNoConversations ? (
@@ -635,7 +690,7 @@ export default function ConversationsScreen() {
               onCreateGroup={openNewGroup}
               onBotChat={handleBotChat}
             />
-          ) : (
+          ) : conversationSearch.isPending ? null : (
             <NoMatchingConversations
               filter={filter}
               query={deferredSearchQuery.trim()}

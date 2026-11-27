@@ -68,8 +68,12 @@ export function HomeHeader({
         >
           {greeting}
         </AppText>
-        <AppText className="font-display text-[28px] leading-[34px] tracking-[-0.7px] text-text-primary">
-          Messages
+        <AppText
+          className="font-display text-[28px] leading-[34px] tracking-[-0.7px] text-text-primary"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.15}
+        >
+          {userName}
         </AppText>
       </View>
 

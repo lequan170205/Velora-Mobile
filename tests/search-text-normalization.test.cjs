@@ -24,7 +24,11 @@ test('the shared normalizer stays in sync with its test copy', () => {
 })
 
 test('conversation list and new-group search use the accent-insensitive matcher', () => {
-  assert.match(read('app/(tabs)/index.tsx'), /normalizeSearchText\(deferredSearchQuery\)/)
+  assert.match(
+    read('app/(tabs)/index.tsx'),
+    /conversationMatchesSearch\(conversation, deferredSearchQuery, viewerId\)/,
+  )
+  assert.match(read('src/lib/inboxHome.ts'), /normalizeSearchText\(query\)/)
   assert.match(read('app/conversation/new-group.tsx'), /normalizeSearchText\(searchQuery\)/)
 })
 

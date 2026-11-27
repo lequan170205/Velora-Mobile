@@ -7,6 +7,7 @@ import { useSocket } from '../providers/SocketProvider'
 import { useChatStore } from '../stores/chatStore'
 
 import { useConversationNavigation } from './useConversationNavigation'
+import { ensureConversationInCache } from './useConversations'
 
 import type { Conversation } from '../types/conversation.types'
 
@@ -92,7 +93,7 @@ export function useBotChat() {
 
       return { conversationId, shouldRefreshConversations: true }
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       const { conversationId, shouldRefreshConversations } = data
 
       markAsBotConversation(conversationId)
@@ -101,6 +102,7 @@ export function useBotChat() {
         queryClient.invalidateQueries({ queryKey: queryKeys.conversations.all })
       }
 
+      await ensureConversationInCache(queryClient, conversationId)
       openConversation(conversationId)
     },
   })

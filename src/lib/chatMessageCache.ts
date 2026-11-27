@@ -56,6 +56,28 @@ const mapMessagesIfChanged = (messages: Message[], updater: (message: Message) =
   return hasChanges ? nextMessages : messages
 }
 
+/**
+ * Adds conversations the inbox has not loaded yet (a server search can return old ones) so the
+ * chat screen finds their name and members. Conversations already cached are left untouched.
+ */
+export const mergeUnknownConversationsIntoCache = (
+  queryClient: QueryClient,
+  conversations: Conversation[],
+) => {
+  if (!conversations.length) return
+
+  queryClient.setQueryData<Conversation[] | undefined>(queryKeys.conversations.all, (oldData) => {
+    if (!Array.isArray(oldData)) {
+      return oldData
+    }
+
+    const known = new Set(oldData.map((conversation) => conversation.id))
+    const unknown = conversations.filter((conversation) => !known.has(conversation.id))
+
+    return unknown.length ? sortConversations([...oldData, ...unknown]) : oldData
+  })
+}
+
 export const upsertConversationSummaryInCache = (
   queryClient: QueryClient,
   patch: Partial<Conversation> & Pick<Conversation, 'id'>,

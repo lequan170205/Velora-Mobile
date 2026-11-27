@@ -1,5 +1,7 @@
 // Pure rules behind the inbox home screen, kept free of React so they can be tested.
 
+import { normalizeSearchText } from './searchText'
+
 import type { Conversation } from '../types/conversation.types'
 
 export type InboxFilter = 'all' | 'unread' | 'groups'
@@ -50,6 +52,40 @@ export function filterInboxConversations(
     return conversations.filter((conversation) => conversation.isGroup)
   }
   return conversations
+}
+
+/**
+ * Whether a conversation answers a search, by the same rule the server uses: a named group by its
+ * name, anything else by the other people in it (display name, username, e-mail handle). Accents
+ * and case are ignored. Used to filter what is loaded while the server answers, and to double-check
+ * what it sends back.
+ */
+export function conversationMatchesSearch(
+  conversation: Conversation,
+  query: string,
+  viewerId: string | undefined,
+): boolean {
+  const term = normalizeSearchText(query)
+  if (!term) return true
+
+  const includesTerm = (text: string | null | undefined) => normalizeSearchText(text).includes(term)
+
+  if (conversation.isGroup && conversation.name?.trim()) {
+    return includesTerm(conversation.name)
+  }
+
+  const participants = conversation.participants ?? []
+  const others = participants.filter((participant) => participant.id !== viewerId)
+  // A chat with yourself has no one else in it.
+  return (others.length ? others : participants).some((participant) => {
+    const { username } = participant as { username?: string | null }
+    return [
+      participant.name,
+      participant.fullName,
+      username,
+      participant.email?.split('@')[0],
+    ].some(includesTerm)
+  })
 }
 
 /**

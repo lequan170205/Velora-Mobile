@@ -50,7 +50,8 @@ export const useConversationKeyboardRuntime = ({
       Extrapolation.CLAMP,
     )
 
-    return { height: dynamicPadding + 50 + composerExtraHeight.value }
+    // 54 = the composer pill (52) plus a little air; keep in step with MessageInput's minHeight.
+    return { height: dynamicPadding + 54 + composerExtraHeight.value }
   })
 
   const getReplyScrollViewPosition = useCallback(() => {

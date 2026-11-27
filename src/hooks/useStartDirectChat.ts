@@ -5,7 +5,7 @@ import { Alert } from 'react-native'
 import { conversationApi } from '../api/conversation.api'
 
 import { useConversationNavigation } from './useConversationNavigation'
-import { getConversationsQueryOptions } from './useConversations'
+import { ensureConversationInCache, getConversationsQueryOptions } from './useConversations'
 
 /** Creates (or reuses, server-side) the direct conversation with a user and opens it. */
 export function useStartDirectChat() {
@@ -32,6 +32,7 @@ export function useStartDirectChat() {
             void queryClient.invalidateQueries({ queryKey: conversationsQueryOptions.queryKey })
           }
 
+          await ensureConversationInCache(queryClient, conversation.id)
           openConversation(conversation.id)
         } catch (error) {
           console.warn('[Inbox] Failed to open a direct conversation', error)

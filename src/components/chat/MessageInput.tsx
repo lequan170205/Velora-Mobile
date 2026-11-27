@@ -193,14 +193,16 @@ const ComposerIconButton = memo(function ComposerIconButton({
           {
             width: 38,
             height: 38,
-            borderRadius: 19,
+            // Squircle, like every avatar in the app, in the brand's soft tint.
+            borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
+            backgroundColor: colors.surface.accent,
           },
           animatedStyle,
         ]}
       >
-        <MaterialIcons name={icon} size={23} color={colors.text.secondary} />
+        <MaterialIcons name={icon} size={21} color={colors.brand.primary} />
       </Animated.View>
     </Pressable>
   )
@@ -287,6 +289,7 @@ const ComposerAccessorySlot = memo(function ComposerAccessorySlot({
         style={[{ position: 'absolute', right: 0 }, sendStyle]}
       >
         <ComposerSendButton
+          borderRadius={14}
           accessibilityLabel="Send message"
           disabled={!hasText}
           onPress={onSend}
@@ -315,6 +318,7 @@ const MessageInputComponent = function MessageInput(
   const styles = useStyles()
 
   const [text, setText] = useState('')
+  const [isInputFocused, setIsInputFocused] = useState(false)
   // Separate boolean state for hasText — only flips when empty→nonempty or vice versa.
   // This prevents ComposerAccessorySlot from re-rendering on every keystroke.
   // Also true while a photo waits to be sent, so the send button shows for a photo without a caption.
@@ -722,13 +726,14 @@ const MessageInputComponent = function MessageInput(
       <Animated.View
         style={[
           styles.composerPill,
+          isInputFocused && styles.composerPillFocused,
           {
-            minHeight: 48,
+            minHeight: 52,
             maxHeight: 116,
             flexDirection: 'row',
             alignItems: 'flex-end',
-            paddingHorizontal: 4,
-            paddingVertical: 4,
+            paddingHorizontal: 6,
+            paddingVertical: 6,
           },
         ]}
       >
@@ -750,10 +755,14 @@ const MessageInputComponent = function MessageInput(
             multiline
             scrollEnabled
             maxLength={pendingPhoto ? MAX_CHAT_IMAGE_CAPTION_LENGTH : 1000}
+            cursorColor={BRAND}
+            selectionColor={BRAND}
             onBlur={() => {
+              setIsInputFocused(false)
               onFocusChange?.(false)
             }}
             onFocus={() => {
+              setIsInputFocused(true)
               onFocusChange?.(true)
             }}
             style={[
@@ -803,8 +812,19 @@ export const MessageInput = memo(React.forwardRef(MessageInputComponent))
 // Static styles extracted from render to avoid new object allocations per frame.
 const useStyles = createThemedStyles((colors) => ({
   composerPill: {
-    backgroundColor: colors.surface.cream,
-    borderRadius: radius.xl,
+    backgroundColor: colors.surface.card,
+    borderColor: 'rgba(255,107,44,0.26)',
+    borderRadius: 26,
+    borderWidth: 1.5,
+    elevation: 2,
+    shadowColor: BRAND,
+    shadowOffset: { height: 4, width: 0 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+  },
+  composerPillFocused: {
+    borderColor: BRAND,
+    shadowOpacity: 0.2,
   },
   photoPreviewFrame: {
     height: 96,

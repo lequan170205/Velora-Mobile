@@ -5,7 +5,14 @@ import { useQuery } from '@tanstack/react-query'
 import { BlurView } from 'expo-blur'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Platform, TouchableOpacity, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, withTiming, withSpring } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -428,16 +435,25 @@ export default function ChatScreen() {
       clearActiveContextMenu,
       conversationId,
       conversationTitle: displayName,
+      currentUserId: user?.id ?? null,
       orderedMessages,
+      participantsMap,
       timelineMode,
     })
 
   const handleOpenGroupInfo = useCallback(() => {
-    if (!currentConversation?.isGroup) return
-
     dismissComposer()
+    if (currentConversation?.isGroup) {
+      router.push({
+        pathname: '/conversation/[id]/info',
+        params: { id: conversationId },
+      })
+      return
+    }
+
+    // A direct chat has no settings of its own, so the header opens its shared media.
     router.push({
-      pathname: '/conversation/[id]/info',
+      pathname: '/conversation/[id]/media',
       params: { id: conversationId },
     })
   }, [conversationId, currentConversation?.isGroup, dismissComposer, router])
@@ -719,16 +735,28 @@ export default function ChatScreen() {
                     keyboardShouldPersistTaps="handled"
                     ListHeaderComponent={renderListHeader}
                     ListEmptyComponent={
-                      isInitialMessagesLoading ? (
-                        <ConversationMessageListLoadingState />
-                      ) : (
-                        <ConversationEmptyState />
-                      )
+                      isInitialMessagesLoading ? <ConversationMessageListLoadingState /> : null
                     }
                     showsVerticalScrollIndicator={false}
                     removeClippedSubviews={false}
                     maintainVisibleContentPosition={{ disabled: Platform.OS === 'android' }}
                   />
+                  {/* The list is inverted, so an empty-state row would sit at the bottom edge.
+                      Centre it in the space between the header and the composer instead. */}
+                  {!isInitialMessagesLoading && orderedMessages.length === 0 ? (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        ...StyleSheet.absoluteFillObject,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingBottom: 96,
+                        paddingTop: headerOverlayHeight,
+                      }}
+                    >
+                      <ConversationEmptyState />
+                    </View>
+                  ) : null}
                   <Animated.View
                     pointerEvents={isScrollButtonActive ? 'box-none' : 'none'}
                     style={[

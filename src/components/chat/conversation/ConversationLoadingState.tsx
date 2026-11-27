@@ -85,13 +85,12 @@ export const ConversationTypingIndicator = ({ label }: { label: string }) => {
   )
 }
 
-// The message list is inverted, so this renders visually just above the
-// composer — right where the user's next action is.
+// Shown centred over the empty message list by the chat screen.
 export const ConversationEmptyState = () => {
   return (
     <Animated.View
       entering={FadeIn.duration(180)}
-      className="items-center px-6 pb-4 pt-10"
+      className="items-center px-6"
       pointerEvents="none"
     >
       <View className="h-12 w-12 items-center justify-center rounded-[18px] border border-brand-soft bg-surface-accent">

@@ -33,7 +33,10 @@ import {
 import { colors as fixedColors } from '../../src/constants/theme'
 import { usePublicProfile } from '../../src/hooks/useContacts'
 import { useConversationNavigation } from '../../src/hooks/useConversationNavigation'
-import { getConversationsQueryOptions } from '../../src/hooks/useConversations'
+import {
+  ensureConversationInCache,
+  getConversationsQueryOptions,
+} from '../../src/hooks/useConversations'
 import {
   useBlockUser,
   useRemoveFriend,
@@ -335,6 +338,7 @@ export default function PublicProfileScreen() {
         })
       }
 
+      await ensureConversationInCache(queryClient, conversation.id)
       openConversation(conversation.id)
     },
     [openConversation, queryClient],

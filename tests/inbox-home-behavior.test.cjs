@@ -8,7 +8,12 @@ const { loadTypeScriptModule } = require('./chat-timeline-test-utils.cjs')
 const root = path.join(__dirname, '..')
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8')
 
-const home = loadTypeScriptModule({ filename: path.join(root, 'src/lib/inboxHome.ts') })
+const home = loadTypeScriptModule({
+  filename: path.join(root, 'src/lib/inboxHome.ts'),
+  mocks: {
+    './searchText': loadTypeScriptModule({ filename: path.join(root, 'src/lib/searchText.ts') }),
+  },
+})
 
 const direct = (id, otherId, extra = {}) => ({
   id,
@@ -130,4 +135,38 @@ test('a person is named by display name before the email handle', () => {
   assert.equal(getPersonName({ name: ' Tài ', fullName: 'Other' }), 'Tài')
   assert.equal(getPersonName({ email: 'handle@y.z' }), 'handle')
   assert.equal(getPersonName(null), '')
+})
+
+test('a search matches a named group by its name and a chat by the other person, ignoring accents', () => {
+  const { conversationMatchesSearch } = home
+  const group = {
+    id: 'g',
+    isGroup: true,
+    name: 'Nhóm học pilot',
+    participants: [{ id: 'me' }, { id: 'a', fullName: 'Lê Anh Quân' }],
+  }
+  const chat = (participant) => ({
+    id: 'c',
+    isGroup: false,
+    participants: [{ id: 'me', fullName: 'Me Myself' }, participant],
+  })
+
+  assert.equal(conversationMatchesSearch(group, 'nhom HOC', 'me'), true)
+  // A named group is found by its name, not by who is in it.
+  assert.equal(conversationMatchesSearch(group, 'quan', 'me'), false)
+  assert.equal(conversationMatchesSearch(chat({ id: 'a', fullName: 'Lê Anh Quân' }), 'quan', 'me'), true)
+  assert.equal(conversationMatchesSearch(chat({ id: 'a', email: 'quan.le@x.io' }), 'quan.le', 'me'), true)
+  assert.equal(conversationMatchesSearch(chat({ id: 'a', username: 'de_anh' }), 'de_anh', 'me'), true)
+  // Never matches the viewer's own name.
+  assert.equal(conversationMatchesSearch(chat({ id: 'a', fullName: 'Lan' }), 'myself', 'me'), false)
+  // An unnamed group falls back to its members.
+  assert.equal(
+    conversationMatchesSearch(
+      { id: 'u', isGroup: true, participants: [{ id: 'me' }, { id: 'b', name: 'Đệ Của Anh' }] },
+      'de cua',
+      'me',
+    ),
+    true,
+  )
+  assert.equal(conversationMatchesSearch(group, '   ', 'me'), true)
 })

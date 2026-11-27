@@ -15,6 +15,8 @@ interface ComposerSendButtonProps {
   onPress: () => void
   disabled?: boolean
   icon?: React.ComponentProps<typeof MaterialIcons>['name']
+  /** Corner radius; defaults to the fully rounded button the reel comments use. */
+  borderRadius?: number
 }
 
 // The round brand "send" button shared by the chat and reel-comment composers.
@@ -23,6 +25,7 @@ export const ComposerSendButton = memo(function ComposerSendButton({
   onPress,
   disabled = false,
   icon = 'send',
+  borderRadius = radius.xl,
 }: ComposerSendButtonProps) {
   const pressScale = useSharedValue(1)
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressScale.value }] }))
@@ -46,7 +49,7 @@ export const ComposerSendButton = memo(function ComposerSendButton({
           {
             width: 40,
             height: 40,
-            borderRadius: radius.xl,
+            borderRadius,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: colors.brand.primary,
