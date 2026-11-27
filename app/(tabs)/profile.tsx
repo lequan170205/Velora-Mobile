@@ -70,7 +70,7 @@ function FriendHighlight({ friend, onPress }: { friend: FriendSummary; onPress: 
       accessibilityRole="button"
       accessibilityLabel={`Open @${friend.user.username}'s profile`}
     >
-      <View className="h-16 w-16 overflow-hidden rounded-[22px] bg-surface-muted">
+      <View className="h-[64px] w-[64px] overflow-hidden rounded-[22px] bg-surface-muted">
         {friend.user.picture ? (
           <Image
             source={{ uri: friend.user.picture }}
