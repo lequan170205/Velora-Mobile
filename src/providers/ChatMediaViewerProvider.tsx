@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { measure } from 'react-native-reanimated'
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets'
 
@@ -9,9 +9,14 @@ import {
   type ChatMediaViewerPresentationPayload,
   type MediaSourceFrame,
 } from '../components/chat/ChatMediaViewer'
+import { useRecalledMessageStore } from '../stores/recalledMessageStore'
 
 interface OpenChatMediaViewerOptions {
   autoplayVideo: boolean
+  /** Names the screen that opened the viewer, so only it may replace the items later. */
+  ownerKey?: string
+  /** Called when the viewer gets close to the oldest item it has, so more can be loaded. */
+  onReachOldest?: () => void
   conversationTitle?: string
   items: ChatMediaGalleryItem[]
   messageId: string
@@ -21,11 +26,15 @@ interface OpenChatMediaViewerOptions {
 
 interface ChatMediaViewerContextValue {
   closeViewer: () => void
+  /** Swaps the items of an open viewer (older media arrived); a no-op for another owner. */
+  replaceViewerItems: (ownerKey: string, items: ChatMediaGalleryItem[]) => void
   openViewer: (options: OpenChatMediaViewerOptions) => void
 }
 
 interface ViewerSession {
   conversationTitle?: string
+  onReachOldest?: () => void
+  ownerKey?: string
   items: ChatMediaGalleryItem[]
   onSave?: (item: ChatMediaGalleryItem) => Promise<void> | void
   payload: ChatMediaViewerPresentationPayload
@@ -37,6 +46,38 @@ export function ChatMediaViewerProvider({ children }: { children: React.ReactNod
   const openRequestIdRef = useRef(0)
   const [savingMessageId, setSavingMessageId] = useState<string | null>(null)
   const [session, setSession] = useState<ViewerSession | null>(null)
+  const recalledMessageIds = useRecalledMessageStore((state) => state.recalledMessageIds)
+
+  // A message recalled while its media is open must disappear from the viewer at once.
+  const liveSession = useMemo<ViewerSession | null>(() => {
+    if (!session) return null
+
+    const isRecalled = (item: ChatMediaGalleryItem) =>
+      recalledMessageIds.has(item.message.id) ||
+      item.message.isRecalled === true ||
+      item.message.is_recalled === true
+    const items = session.items.filter((item) => !isRecalled(item))
+    if (!items.length) return null
+    if (items.length === session.items.length) return session
+
+    let { payload } = session
+    if (!items.some((item) => item.id === payload.messageId)) {
+      // The item that was opened is gone: carry on from its nearest surviving neighbour.
+      const openedIndex = session.items.findIndex((item) => item.id === payload.messageId)
+      const neighbour =
+        session.items.slice(Math.max(openedIndex, 0)).find((item) => !isRecalled(item)) ??
+        items[items.length - 1]
+      payload = { autoplayVideo: false, messageId: neighbour?.id ?? payload.messageId }
+    }
+
+    return { ...session, items, payload }
+  }, [recalledMessageIds, session])
+
+  useEffect(() => {
+    if (session && !liveSession) {
+      setSession(null)
+    }
+  }, [liveSession, session])
 
   const closeViewer = useCallback(() => {
     openRequestIdRef.current += 1
@@ -71,6 +112,8 @@ export function ChatMediaViewerProvider({ children }: { children: React.ReactNod
       setSession({
         items: options.items,
         payload,
+        ...(options.ownerKey ? { ownerKey: options.ownerKey } : {}),
+        ...(options.onReachOldest ? { onReachOldest: options.onReachOldest } : {}),
         ...(options.conversationTitle ? { conversationTitle: options.conversationTitle } : {}),
         ...(options.onSave ? { onSave: options.onSave } : {}),
       })
@@ -98,6 +141,12 @@ export function ChatMediaViewerProvider({ children }: { children: React.ReactNod
     }, options.sourceRef)
   }, [])
 
+  const replaceViewerItems = useCallback((ownerKey: string, items: ChatMediaGalleryItem[]) => {
+    setSession((current) =>
+      current && current.ownerKey === ownerKey && items.length ? { ...current, items } : current,
+    )
+  }, [])
+
   const handleSave = useCallback(
     async (item: ChatMediaGalleryItem) => {
       const onSave = session?.onSave
@@ -119,18 +168,20 @@ export function ChatMediaViewerProvider({ children }: { children: React.ReactNod
     () => ({
       closeViewer,
       openViewer,
+      replaceViewerItems,
     }),
-    [closeViewer, openViewer],
+    [closeViewer, openViewer, replaceViewerItems],
   )
 
   return (
     <ChatMediaViewerContext.Provider value={value}>
       {children}
       <ChatMediaViewer
-        initialPayload={session?.payload ?? null}
-        items={session?.items ?? []}
+        initialPayload={liveSession?.payload ?? null}
+        items={liveSession?.items ?? []}
         onRequestClose={closeViewer}
         savingMessageId={savingMessageId}
+        {...(liveSession?.onReachOldest ? { onReachOldest: liveSession.onReachOldest } : {})}
         {...(session?.conversationTitle ? { conversationTitle: session.conversationTitle } : {})}
         {...(session?.onSave ? { onSave: handleSave } : {})}
       />

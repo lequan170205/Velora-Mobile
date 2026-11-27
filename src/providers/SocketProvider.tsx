@@ -48,6 +48,7 @@ import {
 } from '../lib/replyPreview'
 import { useAuthStore } from '../stores/authStore'
 import { useChatStore } from '../stores/chatStore'
+import { useRecalledMessageStore } from '../stores/recalledMessageStore'
 
 import { useNetworkStatus } from './NetworkProvider'
 
@@ -1766,6 +1767,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         const now = recalledAt || new Date().toISOString()
         const conversationIds = new Set<string>()
         useChatStore.getState().markReplyTargetRecalled(messageId)
+        useRecalledMessageStore.getState().markRecalled(messageId)
 
         if (conversationId) {
           conversationIds.add(conversationId)

@@ -154,9 +154,18 @@ test('a search matches a named group by its name and a chat by the other person,
   assert.equal(conversationMatchesSearch(group, 'nhom HOC', 'me'), true)
   // A named group is found by its name, not by who is in it.
   assert.equal(conversationMatchesSearch(group, 'quan', 'me'), false)
-  assert.equal(conversationMatchesSearch(chat({ id: 'a', fullName: 'Lê Anh Quân' }), 'quan', 'me'), true)
-  assert.equal(conversationMatchesSearch(chat({ id: 'a', email: 'quan.le@x.io' }), 'quan.le', 'me'), true)
-  assert.equal(conversationMatchesSearch(chat({ id: 'a', username: 'de_anh' }), 'de_anh', 'me'), true)
+  assert.equal(
+    conversationMatchesSearch(chat({ id: 'a', fullName: 'Lê Anh Quân' }), 'quan', 'me'),
+    true,
+  )
+  assert.equal(
+    conversationMatchesSearch(chat({ id: 'a', email: 'quan.le@x.io' }), 'quan.le', 'me'),
+    true,
+  )
+  assert.equal(
+    conversationMatchesSearch(chat({ id: 'a', username: 'de_anh' }), 'de_anh', 'me'),
+    true,
+  )
   // Never matches the viewer's own name.
   assert.equal(conversationMatchesSearch(chat({ id: 'a', fullName: 'Lan' }), 'myself', 'me'), false)
   // An unnamed group falls back to its members.
@@ -169,4 +178,60 @@ test('a search matches a named group by its name and a chat by the other person,
     true,
   )
   assert.equal(conversationMatchesSearch(group, '   ', 'me'), true)
+})
+
+test('Shared media never spins forever, refreshes on every visit and keeps a filtered view useful', () => {
+  const screen = read('app/conversation/[id]/media.tsx')
+
+  // Paging in the background has a budget, and an empty grid past it offers a way to go on.
+  assert.match(screen, /loadedPages < pageBudget/)
+  assert.match(screen, /Look further back/)
+  // An empty filtered view keeps looking while older messages remain, so it is never just blank.
+  assert.match(screen, /visibleItems\.length === 0/)
+  // Cached pages show at once but every visit checks for new or recalled media.
+  assert.match(screen, /refetchOnMount: 'always'/)
+  assert.match(screen, /staleTime: 0/)
+  // Pressable style functions lost their size under NativeWind inside the grid.
+  assert.doesNotMatch(screen, /style=\{\(\{ pressed/)
+})
+
+test('recalled media leaves an open viewer and the grid, and older media can join an open viewer', () => {
+  const store = loadTypeScriptModule({
+    filename: path.join(root, 'src/stores/recalledMessageStore.ts'),
+    mocks: {
+      zustand: {
+        create: () => (initializer) => {
+          let state
+          const set = (patch) => {
+            state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) }
+          }
+          state = initializer(set, () => state)
+          const hook = () => state
+          hook.getState = () => state
+          return hook
+        },
+      },
+    },
+  })
+  const { useRecalledMessageStore } = store
+  assert.equal(useRecalledMessageStore.getState().recalledMessageIds.has('m1'), false)
+  useRecalledMessageStore.getState().markRecalled('m1')
+  assert.equal(useRecalledMessageStore.getState().recalledMessageIds.has('m1'), true)
+  const before = useRecalledMessageStore.getState().recalledMessageIds
+  useRecalledMessageStore.getState().markRecalled('m1')
+  assert.equal(useRecalledMessageStore.getState().recalledMessageIds, before)
+
+  assert.match(
+    read('src/providers/SocketProvider.tsx'),
+    /useRecalledMessageStore\.getState\(\)\.markRecalled\(messageId\)/,
+  )
+  const provider = read('src/providers/ChatMediaViewerProvider.tsx')
+  assert.match(provider, /recalledMessageIds\.has\(item\.message\.id\)/)
+  assert.match(provider, /replaceViewerItems/)
+  assert.match(read('src/components/chat/ChatMediaViewer.tsx'), /onReachOldest\(\)/)
+  // The Native gesture around the pager swallowed horizontal swipes on Android.
+  assert.match(
+    read('src/components/chat/ChatMediaViewer.tsx'),
+    /Platform\.OS === 'android'\s*\? dismissGesture/,
+  )
 })

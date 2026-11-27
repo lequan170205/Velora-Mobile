@@ -71,6 +71,7 @@ interface ChatMediaViewerProps {
   conversationTitle?: string
   initialPayload: ChatMediaViewerPresentationPayload | null
   items: ChatMediaGalleryItem[]
+  onReachOldest?: () => void
   onRequestClose: () => void
   onSave?: (item: ChatMediaGalleryItem) => Promise<void> | void
   savingMessageId?: string | null
@@ -567,6 +568,7 @@ export function ChatMediaViewer({
   conversationTitle,
   initialPayload,
   items,
+  onReachOldest,
   onRequestClose,
   onSave,
   savingMessageId,
@@ -607,6 +609,16 @@ export function ChatMediaViewer({
     return Math.max(sourceItemIndex, 0)
   }, [activeItemId, items, sourceItemIndex])
   const activeItem = items[activeIndex] ?? null
+
+  // Items run oldest to newest, so the old end is index 0: ask for more once the user is near it.
+  const reachedOldestForLengthRef = useRef(-1)
+  useEffect(() => {
+    if (!isVisible || !onReachOldest) return
+    if (activeIndex <= 2 && reachedOldestForLengthRef.current !== items.length) {
+      reachedOldestForLengthRef.current = items.length
+      onReachOldest()
+    }
+  }, [activeIndex, isVisible, items.length, onReachOldest])
   const isActiveOriginal = activeItem?.id === initialPayload?.messageId
 
   useEffect(() => {
@@ -938,7 +950,12 @@ export function ChatMediaViewer({
     ],
   )
   const pagerContentGesture = useMemo(
-    () => Gesture.Simultaneous(dismissGesture, pagerNativeGesture),
+    () =>
+      // A Native gesture on the plain wrapper view swallowed the pager's horizontal swipes on
+      // Android; there the dismiss pan alone sits around the pager, which keeps its own touches.
+      Platform.OS === 'android'
+        ? dismissGesture
+        : Gesture.Simultaneous(dismissGesture, pagerNativeGesture),
     [dismissGesture, pagerNativeGesture],
   )
 

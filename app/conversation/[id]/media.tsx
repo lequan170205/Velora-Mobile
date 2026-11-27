@@ -1,12 +1,13 @@
 import { MaterialIcons } from '@expo/vector-icons'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  RefreshControl,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -16,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { conversationApi } from '../../../src/api/conversation.api'
 import { AppPressable, AppText } from '../../../src/components/base'
 import { SafeTouchableOpacity } from '../../../src/components/common/SafeTouchableOpacity'
+import { queryKeys } from '../../../src/constants/queryKeys'
 import { saveGalleryItemWithFeedback } from '../../../src/hooks/conversation/useConversationMediaViewerRuntime'
 import { useConversationMetadata } from '../../../src/hooks/conversation/useConversationMetadata'
 import { useThemeColors } from '../../../src/hooks/useThemeColors'
@@ -24,6 +26,7 @@ import { buildConversationMediaGalleryItems } from '../../../src/lib/conversatio
 import { formatDurationLabel } from '../../../src/lib/reels'
 import { useChatMediaViewer } from '../../../src/providers/ChatMediaViewerProvider'
 import { useAuthStore } from '../../../src/stores/authStore'
+import { useRecalledMessageStore } from '../../../src/stores/recalledMessageStore'
 
 import type { ChatMediaGalleryItem } from '../../../src/components/chat/ChatMediaViewer'
 import type { Message } from '../../../src/types/conversation.types'
@@ -42,7 +45,7 @@ const GAP = 3
 // Chats are mostly text, so one page can hold no media at all. Keep paging in the background until
 // the grid has something to show, but never run away on a huge text-only history.
 const MIN_ITEMS_BEFORE_IDLE = 24
-const MAX_AUTO_PAGES = 12
+const MAX_AUTO_PAGES = 8
 
 const getCreatedAtMs = (message: Message) => {
   const value = Date.parse(message.createdAt)
@@ -56,12 +59,17 @@ export default function ConversationMediaScreen() {
   const colors = useThemeColors()
   const { width } = useWindowDimensions()
   const user = useAuthStore((state) => state.user)
-  const { closeViewer, openViewer } = useChatMediaViewer()
+  const { closeViewer, openViewer, replaceViewerItems } = useChatMediaViewer()
   const { displayName, participantsMap } = useConversationMetadata({
     conversationId,
     currentUserId: user?.id ?? null,
   })
   const [filter, setFilter] = useState<MediaFilter>('all')
+  const listRef = useRef<FlatList<ChatMediaGalleryItem>>(null)
+  const changeFilter = useCallback((next: MediaFilter) => {
+    setFilter(next)
+    listRef.current?.scrollToOffset({ animated: false, offset: 0 })
+  }, [])
 
   const query = useInfiniteQuery({
     getNextPageParam: (lastPage: Message[]) => {
@@ -77,8 +85,64 @@ export default function ConversationMediaScreen() {
         ...(pageParam ? { cursor: pageParam } : {}),
       }),
     queryKey: ['conversations', conversationId, 'sharedMedia'],
-    staleTime: 60_000,
+    // Cached pages show at once, but every visit checks for media sent or recalled since.
+    refetchOnMount: 'always',
+    staleTime: 0,
   })
+
+  const queryClient = useQueryClient()
+  const { refetch } = query
+  const recalledMessageIds = useRecalledMessageStore((state) => state.recalledMessageIds)
+
+  // Realtime: the chat's own message cache is updated by the socket for new and recalled
+  // messages, so refresh the grid when the set of photos and videos in it changes.
+  const mediaSignatureRef = useRef<string | null>(null)
+  useEffect(() => {
+    const chatKey = queryKeys.conversations.messages(conversationId)
+    const readSignature = () => {
+      const data = queryClient.getQueryData<unknown>(chatKey) as
+        { pages?: Message[][] } | Message[] | undefined
+      const messages = Array.isArray(data) ? data : (data?.pages ?? []).flat()
+      return messages
+        .filter(
+          (message) =>
+            (message.type === 'image' || message.type === 'video') &&
+            message.isRecalled !== true &&
+            message.is_recalled !== true,
+        )
+        .map((message) => message.id)
+        .sort()
+        .join(',')
+    }
+    mediaSignatureRef.current = readSignature()
+
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type !== 'updated' || event.query.queryKey.join('/') !== chatKey.join('/')) return
+
+      const next = readSignature()
+      if (next === mediaSignatureRef.current) return
+      mediaSignatureRef.current = next
+
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => void refetch(), 600)
+    })
+
+    return () => {
+      unsubscribe()
+      if (timer) clearTimeout(timer)
+    }
+  }, [conversationId, queryClient, refetch])
+
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true)
+    try {
+      await refetch()
+    } finally {
+      setIsRefreshing(false)
+    }
+  }, [refetch])
 
   // `buildConversationMediaGalleryItems` wants newest-first messages and returns oldest-first
   // items, the order the viewer pages in.
@@ -92,7 +156,9 @@ export default function ConversationMediaScreen() {
     })
     unique.sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a))
 
-    return buildConversationMediaGalleryItems(unique).map((item) => {
+    return buildConversationMediaGalleryItems(
+      unique.filter((message) => !recalledMessageIds.has(message.id)),
+    ).map((item) => {
       const participant = participantsMap.get(item.message.senderId)
       const senderName = participant?.fullName?.trim() || participant?.name?.trim()
       const senderPicture = participant?.picture ?? item.message.sender?.picture ?? undefined
@@ -103,7 +169,7 @@ export default function ConversationMediaScreen() {
         ...(senderPicture ? { senderPicture } : {}),
       }
     })
-  }, [participantsMap, query.data?.pages, user?.id])
+  }, [participantsMap, query.data?.pages, recalledMessageIds, user?.id])
 
   const visibleItems = useMemo(() => {
     const filtered =
@@ -119,17 +185,21 @@ export default function ConversationMediaScreen() {
 
   const loadedPages = query.data?.pages.length ?? 0
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = query
+  const hasNextPageRef = useRef(false)
+  hasNextPageRef.current = Boolean(hasNextPage)
+  // Chats are mostly text, so a page can hold no media at all. Keep paging in the background while
+  // the grid has little to show, within a budget; "Look further back" raises the budget.
+  const [pageBudget, setPageBudget] = useState(MAX_AUTO_PAGES)
+  const wantsMore =
+    Boolean(hasNextPage) &&
+    (galleryItems.length < MIN_ITEMS_BEFORE_IDLE || visibleItems.length === 0)
+  const canAutoLoad = wantsMore && loadedPages > 0 && loadedPages < pageBudget
   useEffect(() => {
-    if (
-      hasNextPage &&
-      !isFetchingNextPage &&
-      galleryItems.length < MIN_ITEMS_BEFORE_IDLE &&
-      loadedPages > 0 &&
-      loadedPages < MAX_AUTO_PAGES
-    ) {
+    if (canAutoLoad && !isFetchingNextPage) {
       void fetchNextPage()
     }
-  }, [fetchNextPage, galleryItems.length, hasNextPage, isFetchingNextPage, loadedPages])
+  }, [canAutoLoad, fetchNextPage, isFetchingNextPage, loadedPages])
+  const isLookingBack = isFetchingNextPage || canAutoLoad
 
   useEffect(() => closeViewer, [closeViewer])
 
@@ -139,19 +209,53 @@ export default function ConversationMediaScreen() {
     }
   }, [fetchNextPage, hasNextPage, isFetchingNextPage])
 
+  const ownerKey = `shared-media:${conversationId}`
+  const viewerOpenRef = useRef(false)
+  // Older media loaded while the viewer is open joins it without closing it.
+  useEffect(() => {
+    if (viewerOpenRef.current) {
+      replaceViewerItems(ownerKey, [...visibleItems].reverse())
+    }
+  }, [ownerKey, replaceViewerItems, visibleItems])
+
+  // The viewer asks for older media when the user nears the oldest one it has. Media can be
+  // sparse, so keep reading older pages until something new turns up or the history ends.
+  const visibleCountRef = useRef(0)
+  visibleCountRef.current = visibleItems.length
+  const olderRequestRef = useRef<{ count: number; pages: number } | null>(null)
+  useEffect(() => {
+    const request = olderRequestRef.current
+    if (!request || isFetchingNextPage) return
+
+    if (visibleItems.length > request.count || !hasNextPage || request.pages >= MAX_AUTO_PAGES) {
+      olderRequestRef.current = null
+      return
+    }
+
+    request.pages += 1
+    void fetchNextPage()
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, loadedPages, visibleItems.length])
+  const handleViewerReachOldest = useCallback(() => {
+    if (olderRequestRef.current || !hasNextPageRef.current) return
+    olderRequestRef.current = { count: visibleCountRef.current, pages: 1 }
+    void fetchNextPage()
+  }, [fetchNextPage])
+
   const handleOpen = useCallback(
     (item: ChatMediaGalleryItem) => {
       // The viewer pages oldest -> newest, matching the unfiltered/filtered order it was built in.
-      const viewerItems = [...visibleItems].reverse()
+      viewerOpenRef.current = true
       openViewer({
         autoplayVideo: false,
         conversationTitle: displayName,
-        items: viewerItems,
+        items: [...visibleItems].reverse(),
         messageId: item.id,
+        onReachOldest: handleViewerReachOldest,
         onSave: saveGalleryItemWithFeedback,
+        ownerKey,
       })
     },
-    [displayName, openViewer, visibleItems],
+    [displayName, handleViewerReachOldest, openViewer, ownerKey, visibleItems],
   )
 
   const tileSize = Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS)
@@ -200,6 +304,9 @@ export default function ConversationMediaScreen() {
   )
 
   const isInitialLoading = query.isLoading
+  const emptyNoun = filter === 'image' ? 'photos' : filter === 'video' ? 'videos' : 'media'
+  // While older messages are still unread the chat may have some: only claim "none" at the end.
+  const emptyTitle = hasNextPage ? `No recent ${emptyNoun}` : `No shared ${emptyNoun} yet`
   const subtitle = query.data
     ? `${photoCount} photo${photoCount === 1 ? '' : 's'} · ${videoCount} video${videoCount === 1 ? '' : 's'}${
         hasNextPage ? '+' : ''
@@ -239,7 +346,7 @@ export default function ConversationMediaScreen() {
                 isActive ? 'bg-brand' : 'bg-surface-muted',
               )}
               key={option.value}
-              onPress={() => setFilter(option.value)}
+              onPress={() => changeFilter(option.value)}
             >
               <AppText
                 className={cn(
@@ -272,25 +379,45 @@ export default function ConversationMediaScreen() {
             <AppText className="text-sm2 font-semibold text-white">Try again</AppText>
           </AppPressable>
         </View>
-      ) : !visibleItems.length && !hasNextPage ? (
-        <View className="flex-1 items-center justify-center px-10">
-          <View className="h-16 w-16 items-center justify-center rounded-3xl bg-surface-accent">
-            <MaterialIcons color={colors.brand.primary} name="photo-library" size={30} />
+      ) : !visibleItems.length ? (
+        isLookingBack ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator color={colors.brand.primary} />
+            <AppText className="font-sans mt-3 text-sm2 text-text-muted">
+              Looking through this chat…
+            </AppText>
           </View>
-          <AppText className="mt-4 text-center text-md font-semibold text-text-primary">
-            No shared media yet
-          </AppText>
-          <AppText className="font-sans mt-1 text-center text-sm2 text-text-muted">
-            Photos and videos sent in this chat will appear here.
-          </AppText>
-        </View>
+        ) : (
+          <View className="flex-1 items-center justify-center px-10">
+            <View className="h-16 w-16 items-center justify-center rounded-3xl bg-surface-accent">
+              <MaterialIcons color={colors.brand.primary} name="photo-library" size={30} />
+            </View>
+            <AppText className="mt-4 text-center text-md font-semibold text-text-primary">
+              {emptyTitle}
+            </AppText>
+            <AppText className="font-sans mt-1 text-center text-sm2 text-text-muted">
+              {hasNextPage
+                ? 'Nothing in the most recent messages. Older ones may still have some.'
+                : 'Photos and videos sent in this chat will appear here.'}
+            </AppText>
+            {hasNextPage ? (
+              <AppPressable
+                accessibilityRole="button"
+                className="mt-5 h-10 items-center justify-center rounded-full bg-brand px-5"
+                onPress={() => setPageBudget((budget) => budget + MAX_AUTO_PAGES)}
+              >
+                <AppText className="text-sm2 font-semibold text-white">Look further back</AppText>
+              </AppPressable>
+            ) : null}
+          </View>
+        )
       ) : (
         <FlatList
           columnWrapperStyle={{ gap: GAP }}
           contentContainerStyle={{ gap: GAP, paddingBottom: 24 }}
           data={visibleItems}
           ListFooterComponent={
-            isFetchingNextPage || (hasNextPage && !visibleItems.length) ? (
+            isLookingBack ? (
               <View className="items-center py-5">
                 <ActivityIndicator color={colors.brand.primary} />
               </View>
@@ -300,6 +427,15 @@ export default function ConversationMediaScreen() {
           numColumns={COLUMNS}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.6}
+          ref={listRef}
+          refreshControl={
+            <RefreshControl
+              colors={[colors.brand.primary]}
+              onRefresh={() => void handleRefresh()}
+              refreshing={isRefreshing}
+              tintColor={colors.brand.primary}
+            />
+          }
           renderItem={renderItem}
           style={styles.list}
         />
