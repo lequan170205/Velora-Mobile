@@ -186,11 +186,10 @@ export const ConversationHeader = ({
 
         <AppPressable
           className="ml-1 flex-1 flex-row items-center"
-          disabled={!isGroup}
           onPress={onOpenGroupInfo}
-          activeOpacity={isGroup ? 0.72 : 1}
-          accessibilityRole={isGroup ? 'button' : undefined}
-          accessibilityLabel={isGroup ? 'Open group info' : undefined}
+          activeOpacity={0.72}
+          accessibilityRole="button"
+          accessibilityLabel={isGroup ? 'Open group info' : 'Open shared media'}
         >
           <ChatAvatar
             name={displayName}

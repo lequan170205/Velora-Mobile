@@ -1,5 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
+import { LinearGradient } from 'expo-linear-gradient'
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -57,8 +58,11 @@ export interface ChatMediaViewerPresentationPayload {
 export interface ChatMediaGalleryItem {
   canSave: boolean
   id: string
+  isOwn?: boolean
   message: Message
   posterUri?: string
+  senderName?: string
+  senderPicture?: string
   type: 'image' | 'video'
   uri: string
 }
@@ -112,7 +116,11 @@ const formatShort = (ts?: number | string) => {
     : d.toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
-const getSenderName = (message?: Message | null) => {
+const getSenderName = (item?: ChatMediaGalleryItem | null) => {
+  if (!item) return ''
+  if (item.isOwn) return 'You'
+  if (item.senderName?.trim()) return item.senderName.trim()
+  const message = item.message
   const sender = message?.sender as
     | (Message['sender'] & {
         fullName?: string | null
@@ -125,7 +133,7 @@ const getSenderName = (message?: Message | null) => {
     sender?.fullName?.trim() ||
     sender?.name?.trim() ||
     sender?.username?.trim() ||
-    sender?.email?.trim() ||
+    sender?.email?.split('@')[0]?.trim() ||
     ''
   )
 }
@@ -361,6 +369,118 @@ function ZoomableImage({
     </GestureDetector>
   )
 }
+
+// The Pressable itself carries no style: a style function on a Pressable lost its size under
+// NativeWind here (the button shrank to its icon), so the look lives on the inner View.
+function GlassButton({
+  children,
+  dimmed = false,
+  disabled = false,
+  label,
+  onPress,
+}: {
+  children: React.ReactNode
+  /** Looks unavailable; a button that is only busy stays at full strength. */
+  dimmed?: boolean
+  disabled?: boolean
+  label: string
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={onPress}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.glassButton,
+            pressed && styles.glassButtonPressed,
+            dimmed && styles.disabled,
+          ]}
+        >
+          {children}
+        </View>
+      )}
+    </Pressable>
+  )
+}
+
+const THUMB_SIZE = 46
+const THUMB_GAP = 8
+
+const MediaFilmstrip = memo(function MediaFilmstrip({
+  activeIndex,
+  items,
+  onSelect,
+}: {
+  activeIndex: number
+  items: ChatMediaGalleryItem[]
+  onSelect: (index: number) => void
+}) {
+  const listRef = useRef<FlatList<ChatMediaGalleryItem>>(null)
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      listRef.current?.scrollToIndex({ animated: true, index: activeIndex, viewPosition: 0.5 })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [activeIndex])
+
+  return (
+    <FlatList
+      contentContainerStyle={styles.filmstripContent}
+      data={items}
+      getItemLayout={(_, index) => ({
+        index,
+        length: THUMB_SIZE + 4 + THUMB_GAP,
+        offset: (THUMB_SIZE + 4 + THUMB_GAP) * index,
+      })}
+      horizontal
+      keyExtractor={(item) => item.id}
+      ref={listRef}
+      renderItem={({ item, index }) => {
+        const active = index === activeIndex
+        const thumbUri = item.posterUri ?? (item.type === 'image' ? item.uri : null)
+        return (
+          <Pressable
+            accessibilityLabel={`Show ${item.type} ${index + 1} of ${items.length}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => onSelect(index)}
+            style={[styles.thumb, active && styles.thumbActive]}
+          >
+            {thumbUri ? (
+              <Image
+                cachePolicy="memory-disk"
+                contentFit="cover"
+                recyclingKey={item.id}
+                source={{ uri: thumbUri }}
+                style={[styles.thumbImage, !active && styles.thumbImageDim]}
+                transition={0}
+              />
+            ) : (
+              <View style={[styles.thumbImage, styles.thumbFallback]}>
+                <MaterialIcons color="#D4D4D8" name="videocam" size={18} />
+              </View>
+            )}
+            {item.type === 'video' && thumbUri ? (
+              <View pointerEvents="none" style={styles.thumbPlay}>
+                <MaterialIcons color={colors.text.inverse} name="play-arrow" size={16} />
+              </View>
+            ) : null}
+          </Pressable>
+        )
+      }}
+      showsHorizontalScrollIndicator={false}
+      style={styles.filmstrip}
+    />
+  )
+})
 
 const GalleryPage = memo(function GalleryPage({
   shouldRenderMedia,
@@ -840,6 +960,16 @@ export function ChatMediaViewer({
     [items, screenWidth],
   )
 
+  const handleJumpTo = useCallback(
+    (index: number) => {
+      const target = items[index]
+      if (!target) return
+      setActiveItemId(target.id)
+      setIsZoomed(false)
+    },
+    [items],
+  )
+
   const controlsBottomInset =
     isChromeVisible && bottomBarHeight > 0 ? bottomBarHeight : insets.bottom + 18
 
@@ -893,9 +1023,11 @@ export function ChatMediaViewer({
   const heroUri = sourceItem.posterUri ?? sourceItem.uri
   const durationLabel =
     activeItem?.type === 'video' ? formatDurationLabel(activeItem.message.media?.durationMs) : null
-  const senderName = getSenderName(activeItem?.message) || conversationTitle || 'Unknown'
+  const senderName = getSenderName(activeItem) || conversationTitle || 'Unknown'
   const sentAt = formatShort(activeItem?.message.createdAt)
-  const avatarInitials = getAvatarInitials(senderName)
+  const avatarInitials = getAvatarInitials(
+    activeItem?.isOwn && activeItem.senderName ? activeItem.senderName : senderName,
+  )
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 9999 }]}>
@@ -943,60 +1075,46 @@ export function ChatMediaViewer({
         </Animated.View>
 
         <Animated.View
-          pointerEvents={isTransitionComplete && isChromeVisible ? 'auto' : 'none'}
-          style={[styles.topBar, { paddingTop: insets.top }, pageContentStyle, chromeStyle]}
+          pointerEvents={isTransitionComplete && isChromeVisible ? 'box-none' : 'none'}
+          style={[styles.topBar, pageContentStyle, chromeStyle]}
         >
-          <Pressable
-            accessibilityLabel="Close media gallery"
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={close}
-            style={styles.topBarAction}
-          >
-            <MaterialIcons color={colors.text.inverse} name="arrow-back" size={24} />
-          </Pressable>
+          <LinearGradient
+            colors={['rgba(0,0,0,0.62)', 'rgba(0,0,0,0)']}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={[styles.topBarRow, { paddingTop: insets.top + 8 }]}>
+            <GlassButton label="Close media gallery" onPress={close}>
+              <MaterialIcons color={colors.text.inverse} name="arrow-back" size={22} />
+            </GlassButton>
 
-          <View style={styles.topBarCenter}>
-            <Text numberOfLines={1} style={styles.topBarTitle}>
-              {senderName}
-            </Text>
             {items.length > 1 ? (
-              <Text style={styles.topBarSubtitle}>
-                {activeIndex + 1} of {items.length}
-                {sentAt ? ` · ${sentAt}` : ''}
-              </Text>
-            ) : sentAt ? (
-              <Text style={styles.topBarSubtitle}>{sentAt}</Text>
-            ) : null}
-          </View>
+              <View style={styles.counterPill}>
+                <Text style={styles.counterText}>
+                  {activeIndex + 1}
+                  <Text style={styles.counterTextMuted}> / {items.length}</Text>
+                </Text>
+              </View>
+            ) : (
+              <View />
+            )}
 
-          <View style={styles.topBarActions}>
-            <Pressable
-              accessibilityLabel="Save media"
-              accessibilityRole="button"
+            <GlassButton
+              dimmed={!activeItem?.canSave || !onSave}
               disabled={!activeItem?.canSave || savingMessageId === activeItem?.id || !onSave}
-              hitSlop={12}
+              label="Save media"
               onPress={() => {
                 if (activeItem) {
                   onSave?.(activeItem)
                 }
               }}
-              style={!activeItem?.canSave ? styles.disabled : undefined}
             >
               {savingMessageId === activeItem?.id ? (
                 <ActivityIndicator color={colors.text.inverse} size="small" />
               ) : (
-                <MaterialIcons color={colors.text.inverse} name="file-download" size={24} />
+                <MaterialIcons color={colors.text.inverse} name="file-download" size={22} />
               )}
-            </Pressable>
-            <Pressable
-              accessibilityLabel="More options"
-              accessibilityRole="button"
-              hitSlop={12}
-              style={{ marginLeft: 20 }}
-            >
-              <MaterialIcons color={colors.text.inverse} name="more-vert" size={24} />
-            </Pressable>
+            </GlassButton>
           </View>
         </Animated.View>
 
@@ -1005,35 +1123,51 @@ export function ChatMediaViewer({
             const nextHeight = event.nativeEvent.layout.height
             setBottomBarHeight((current) => (current === nextHeight ? current : nextHeight))
           }}
-          pointerEvents="none"
-          style={[
-            styles.bottomBar,
-            { paddingBottom: insets.bottom + 8 },
-            pageContentStyle,
-            chromeStyle,
-          ]}
+          pointerEvents={isTransitionComplete && isChromeVisible ? 'box-none' : 'none'}
+          style={[styles.bottomBar, pageContentStyle, chromeStyle]}
         >
-          <View style={styles.bottomBarLeft}>
-            <View style={styles.senderAvatar}>
-              <Text style={styles.senderAvatarText}>{avatarInitials}</Text>
-            </View>
-            <View style={styles.senderMeta}>
-              <Text numberOfLines={1} style={styles.senderMetaName}>
-                {senderName}
-              </Text>
-              {conversationTitle ? (
-                <Text numberOfLines={1} style={styles.senderMetaContext}>
-                  Sent in {conversationTitle}
+          <LinearGradient
+            colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.78)']}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={[styles.bottomContent, { paddingBottom: insets.bottom + 12 }]}>
+            {items.length > 1 ? (
+              <MediaFilmstrip activeIndex={activeIndex} items={items} onSelect={handleJumpTo} />
+            ) : null}
+
+            <View style={styles.senderRow}>
+              <View style={styles.senderAvatar}>
+                {activeItem?.senderPicture ? (
+                  <Image
+                    cachePolicy="memory-disk"
+                    contentFit="cover"
+                    source={{ uri: activeItem.senderPicture }}
+                    style={styles.senderAvatarImage}
+                    transition={100}
+                  />
+                ) : (
+                  <Text style={styles.senderAvatarText}>{avatarInitials}</Text>
+                )}
+              </View>
+              <View style={styles.senderMeta}>
+                <Text numberOfLines={1} style={styles.senderMetaName}>
+                  {senderName}
                 </Text>
+                <Text numberOfLines={1} style={styles.senderMetaContext}>
+                  {[sentAt, conversationTitle ? `in ${conversationTitle}` : '']
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </View>
+              {durationLabel ? (
+                <View style={styles.durationBadge}>
+                  <MaterialIcons color={colors.text.inverse} name="play-arrow" size={14} />
+                  <Text style={styles.durationBadgeText}>{durationLabel}</Text>
+                </View>
               ) : null}
             </View>
           </View>
-
-          {durationLabel ? (
-            <View style={styles.durationBadge}>
-              <Text style={styles.durationBadgeText}>{durationLabel}</Text>
-            </View>
-          ) : null}
         </Animated.View>
 
         <Animated.View pointerEvents="none" style={[styles.hero, heroStyle]}>
@@ -1062,38 +1196,72 @@ const styles = StyleSheet.create({
     backgroundColor: colors.reel.canvasDark,
   },
   bottomBar: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.52)',
     bottom: 0,
-    flexDirection: 'row',
     left: 0,
-    paddingHorizontal: 16,
-    paddingTop: 14,
     position: 'absolute',
     right: 0,
   },
-  bottomBarLeft: {
-    alignItems: 'center',
-    flex: 1,
-    flexDirection: 'row',
-    gap: 10,
-    minWidth: 0,
+  bottomContent: {
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingTop: 36,
+  },
+  counterPill: {
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    borderColor: 'rgba(255,255,255,0.24)',
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  counterText: {
+    color: colors.text.inverse,
+    fontFamily: typography.fonts.bodySemibold,
+    fontSize: typography.sizes.sm,
+  },
+  counterTextMuted: {
+    color: 'rgba(255,255,255,0.6)',
+    fontFamily: typography.fonts.body,
   },
   disabled: {
     opacity: 0.36,
   },
   durationBadge: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.4)',
     borderRadius: radius.full,
+    flexDirection: 'row',
     flexShrink: 0,
-    marginLeft: 8,
-    paddingHorizontal: 9,
+    gap: 2,
+    paddingLeft: 6,
+    paddingRight: 10,
     paddingVertical: 4,
   },
   durationBadgeText: {
     color: colors.text.inverse,
     fontFamily: typography.fonts.bodyMedium,
     fontSize: typography.sizes.xs,
+  },
+  filmstrip: {
+    flexGrow: 0,
+    marginHorizontal: -16,
+  },
+  filmstripContent: {
+    gap: THUMB_GAP,
+    paddingHorizontal: 16,
+  },
+  glassButton: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    borderColor: 'rgba(255,255,255,0.24)',
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  glassButtonPressed: {
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   hero: {
     backgroundColor: '#101012',
@@ -1115,69 +1283,85 @@ const styles = StyleSheet.create({
   senderAvatar: {
     alignItems: 'center',
     backgroundColor: lightColors.surface.accent,
-    borderRadius: 17,
+    borderRadius: 14,
     flexShrink: 0,
-    height: 34,
+    height: 42,
     justifyContent: 'center',
-    width: 34,
+    overflow: 'hidden',
+    width: 42,
+  },
+  senderAvatarImage: {
+    height: 42,
+    width: 42,
   },
   senderAvatarText: {
     color: colors.brand.primary,
     fontFamily: typography.fonts.bodySemibold,
-    fontSize: 12,
+    fontSize: 14,
   },
   senderMeta: {
     flex: 1,
     minWidth: 0,
   },
   senderMetaContext: {
-    color: 'rgba(255,255,255,0.5)',
+    color: 'rgba(255,255,255,0.62)',
     fontFamily: typography.fonts.body,
     fontSize: typography.sizes.xs,
-    marginTop: 1,
+    marginTop: 2,
   },
   senderMetaName: {
     color: colors.text.inverse,
-    fontFamily: typography.fonts.bodyMedium,
-    fontSize: typography.sizes.sm,
+    fontFamily: typography.fonts.bodySemibold,
+    fontSize: typography.sizes.base,
+  },
+  senderRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  thumb: {
+    borderColor: 'transparent',
+    borderRadius: 14,
+    borderWidth: 2,
+    height: THUMB_SIZE + 4,
+    width: THUMB_SIZE + 4,
+  },
+  thumbActive: {
+    borderColor: colors.brand.primary,
+  },
+  thumbFallback: {
+    alignItems: 'center',
+    backgroundColor: '#1D1D20',
+    justifyContent: 'center',
+  },
+  thumbImage: {
+    borderRadius: 11,
+    height: THUMB_SIZE - 2,
+    margin: 1,
+    overflow: 'hidden',
+    width: THUMB_SIZE - 2,
+  },
+  thumbImageDim: {
+    opacity: 0.62,
+  },
+  thumbPlay: {
+    alignItems: 'center',
+    bottom: 5,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 5,
   },
   topBar: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.52)',
-    flexDirection: 'row',
     left: 0,
-    paddingBottom: 14,
-    paddingHorizontal: 18,
     position: 'absolute',
     right: 0,
     top: 0,
   },
-  topBarAction: {
-    alignItems: 'center',
-    flexShrink: 0,
-    height: 44,
-    justifyContent: 'center',
-    width: 32,
-  },
-  topBarActions: {
+  topBarRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    flexShrink: 0,
-  },
-  topBarCenter: {
-    flex: 1,
-    marginHorizontal: 12,
-    minWidth: 0,
-  },
-  topBarSubtitle: {
-    color: 'rgba(255,255,255,0.55)',
-    fontFamily: typography.fonts.body,
-    fontSize: typography.sizes.xs,
-    marginTop: 1,
-  },
-  topBarTitle: {
-    color: colors.text.inverse,
-    fontFamily: typography.fonts.bodySemibold,
-    fontSize: typography.sizes.base,
+    justifyContent: 'space-between',
+    paddingBottom: 28,
+    paddingHorizontal: 16,
   },
 })

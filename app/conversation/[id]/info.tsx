@@ -610,6 +610,24 @@ export default function GroupInfoScreen() {
           )}
         </View>
 
+        <SafeTouchableOpacity
+          accessibilityLabel="Shared media"
+          accessibilityRole="button"
+          activeOpacity={0.75}
+          className="flex-row items-center border-t border-border-light px-5 py-4"
+          onPress={() =>
+            router.push({ pathname: '/conversation/[id]/media', params: { id: conversationId } })
+          }
+        >
+          <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-accent">
+            <MaterialIcons name="photo-library" size={20} color={colors.brand.primary} />
+          </View>
+          <AppText className="ml-3 flex-1 text-md font-medium text-text-primary">
+            Shared media
+          </AppText>
+          <MaterialIcons name="chevron-right" size={22} color={colors.text.tertiary} />
+        </SafeTouchableOpacity>
+
         <View className="border-t border-border-light">
           <View className="flex-row items-center justify-between px-5 pb-2 pt-5">
             <AppText className="text-sm2 font-semibold text-text-primary">Members</AppText>

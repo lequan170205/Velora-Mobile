@@ -1,0 +1,337 @@
+import { MaterialIcons } from '@expo/vector-icons'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { Image } from 'expo-image'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+import { conversationApi } from '../../../src/api/conversation.api'
+import { AppPressable, AppText } from '../../../src/components/base'
+import { SafeTouchableOpacity } from '../../../src/components/common/SafeTouchableOpacity'
+import { saveGalleryItemWithFeedback } from '../../../src/hooks/conversation/useConversationMediaViewerRuntime'
+import { useConversationMetadata } from '../../../src/hooks/conversation/useConversationMetadata'
+import { useThemeColors } from '../../../src/hooks/useThemeColors'
+import { cn } from '../../../src/lib/cn'
+import { buildConversationMediaGalleryItems } from '../../../src/lib/conversation/conversationPresentationPolicies'
+import { formatDurationLabel } from '../../../src/lib/reels'
+import { useChatMediaViewer } from '../../../src/providers/ChatMediaViewerProvider'
+import { useAuthStore } from '../../../src/stores/authStore'
+
+import type { ChatMediaGalleryItem } from '../../../src/components/chat/ChatMediaViewer'
+import type { Message } from '../../../src/types/conversation.types'
+
+type MediaFilter = 'all' | 'image' | 'video'
+
+const FILTERS: { label: string; value: MediaFilter }[] = [
+  { label: 'All', value: 'all' },
+  { label: 'Photos', value: 'image' },
+  { label: 'Videos', value: 'video' },
+]
+
+const PAGE_LIMIT = 50
+const COLUMNS = 3
+const GAP = 3
+// Chats are mostly text, so one page can hold no media at all. Keep paging in the background until
+// the grid has something to show, but never run away on a huge text-only history.
+const MIN_ITEMS_BEFORE_IDLE = 24
+const MAX_AUTO_PAGES = 12
+
+const getCreatedAtMs = (message: Message) => {
+  const value = Date.parse(message.createdAt)
+  return Number.isNaN(value) ? 0 : value
+}
+
+export default function ConversationMediaScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const conversationId = String(id)
+  const router = useRouter()
+  const colors = useThemeColors()
+  const { width } = useWindowDimensions()
+  const user = useAuthStore((state) => state.user)
+  const { closeViewer, openViewer } = useChatMediaViewer()
+  const { displayName, participantsMap } = useConversationMetadata({
+    conversationId,
+    currentUserId: user?.id ?? null,
+  })
+  const [filter, setFilter] = useState<MediaFilter>('all')
+
+  const query = useInfiniteQuery({
+    getNextPageParam: (lastPage: Message[]) => {
+      // A short page is the end of the history.
+      if (lastPage.length < PAGE_LIMIT) return undefined
+      const oldest = lastPage.reduce((a, b) => (getCreatedAtMs(b) < getCreatedAtMs(a) ? b : a))
+      return oldest.id
+    },
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      conversationApi.getMessages(conversationId, {
+        limit: PAGE_LIMIT,
+        ...(pageParam ? { cursor: pageParam } : {}),
+      }),
+    queryKey: ['conversations', conversationId, 'sharedMedia'],
+    staleTime: 60_000,
+  })
+
+  // `buildConversationMediaGalleryItems` wants newest-first messages and returns oldest-first
+  // items, the order the viewer pages in.
+  const galleryItems = useMemo<ChatMediaGalleryItem[]>(() => {
+    const messages = (query.data?.pages ?? []).flat()
+    const seen = new Set<string>()
+    const unique = messages.filter((message) => {
+      if (seen.has(message.id)) return false
+      seen.add(message.id)
+      return true
+    })
+    unique.sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a))
+
+    return buildConversationMediaGalleryItems(unique).map((item) => {
+      const participant = participantsMap.get(item.message.senderId)
+      const senderName = participant?.fullName?.trim() || participant?.name?.trim()
+      const senderPicture = participant?.picture ?? item.message.sender?.picture ?? undefined
+      return {
+        ...item,
+        isOwn: Boolean(user?.id) && item.message.senderId === user?.id,
+        ...(senderName ? { senderName } : {}),
+        ...(senderPicture ? { senderPicture } : {}),
+      }
+    })
+  }, [participantsMap, query.data?.pages, user?.id])
+
+  const visibleItems = useMemo(() => {
+    const filtered =
+      filter === 'all' ? galleryItems : galleryItems.filter((item) => item.type === filter)
+    return [...filtered].reverse()
+  }, [filter, galleryItems])
+
+  const photoCount = useMemo(
+    () => galleryItems.filter((item) => item.type === 'image').length,
+    [galleryItems],
+  )
+  const videoCount = galleryItems.length - photoCount
+
+  const loadedPages = query.data?.pages.length ?? 0
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = query
+  useEffect(() => {
+    if (
+      hasNextPage &&
+      !isFetchingNextPage &&
+      galleryItems.length < MIN_ITEMS_BEFORE_IDLE &&
+      loadedPages > 0 &&
+      loadedPages < MAX_AUTO_PAGES
+    ) {
+      void fetchNextPage()
+    }
+  }, [fetchNextPage, galleryItems.length, hasNextPage, isFetchingNextPage, loadedPages])
+
+  useEffect(() => closeViewer, [closeViewer])
+
+  const handleEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      void fetchNextPage()
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
+
+  const handleOpen = useCallback(
+    (item: ChatMediaGalleryItem) => {
+      // The viewer pages oldest -> newest, matching the unfiltered/filtered order it was built in.
+      const viewerItems = [...visibleItems].reverse()
+      openViewer({
+        autoplayVideo: false,
+        conversationTitle: displayName,
+        items: viewerItems,
+        messageId: item.id,
+        onSave: saveGalleryItemWithFeedback,
+      })
+    },
+    [displayName, openViewer, visibleItems],
+  )
+
+  const tileSize = Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS)
+
+  const renderItem = useCallback(
+    ({ item }: { item: ChatMediaGalleryItem }) => {
+      const thumbUri = item.posterUri ?? (item.type === 'image' ? item.uri : null)
+      const durationLabel =
+        item.type === 'video' ? formatDurationLabel(item.message.media?.durationMs) : null
+
+      return (
+        <Pressable
+          accessibilityLabel={item.type === 'video' ? 'Open video' : 'Open photo'}
+          accessibilityRole="imagebutton"
+          onPress={() => handleOpen(item)}
+          // Static style on purpose: a style function on a Pressable inside a FlatList cell
+          // rendered zero-size tiles under NativeWind on Android.
+          style={{ backgroundColor: colors.surface.muted, height: tileSize, width: tileSize }}
+        >
+          {thumbUri ? (
+            <Image
+              cachePolicy="memory-disk"
+              contentFit="cover"
+              recyclingKey={item.id}
+              source={{ uri: thumbUri }}
+              style={StyleSheet.absoluteFill}
+              transition={120}
+            />
+          ) : (
+            <View style={styles.tileFallback}>
+              <MaterialIcons color={colors.text.tertiary} name="videocam" size={28} />
+            </View>
+          )}
+          {item.type === 'video' ? (
+            <View pointerEvents="none" style={styles.videoBadge}>
+              <MaterialIcons color="#FFFFFF" name="play-arrow" size={14} />
+              {durationLabel ? (
+                <AppText style={styles.videoBadgeText}>{durationLabel}</AppText>
+              ) : null}
+            </View>
+          ) : null}
+        </Pressable>
+      )
+    },
+    [colors.surface.muted, colors.text.tertiary, handleOpen, tileSize],
+  )
+
+  const isInitialLoading = query.isLoading
+  const subtitle = query.data
+    ? `${photoCount} photo${photoCount === 1 ? '' : 's'} · ${videoCount} video${videoCount === 1 ? '' : 's'}${
+        hasNextPage ? '+' : ''
+      }`
+    : ' '
+
+  return (
+    <SafeAreaView className="flex-1 bg-bg-primary">
+      <View className="flex-row items-center border-b border-border-light px-3 py-2">
+        <SafeTouchableOpacity
+          accessibilityLabel="Back"
+          accessibilityRole="button"
+          activeOpacity={0.75}
+          className="h-11 w-11 items-center justify-center"
+          onPress={() => router.back()}
+        >
+          <MaterialIcons color={colors.text.primary} name="chevron-left" size={26} />
+        </SafeTouchableOpacity>
+        <View className="flex-1">
+          <AppText className="text-md font-semibold text-text-primary">Shared media</AppText>
+          <AppText className="font-sans text-xs2 text-text-muted" numberOfLines={1}>
+            {subtitle}
+          </AppText>
+        </View>
+      </View>
+
+      <View className="flex-row gap-2 px-5 pb-3 pt-3">
+        {FILTERS.map((option) => {
+          const isActive = option.value === filter
+          return (
+            <AppPressable
+              accessibilityLabel={option.label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
+              className={cn(
+                'h-9 items-center justify-center rounded-full px-4',
+                isActive ? 'bg-brand' : 'bg-surface-muted',
+              )}
+              key={option.value}
+              onPress={() => setFilter(option.value)}
+            >
+              <AppText
+                className={cn(
+                  'text-sm2 font-semibold',
+                  isActive ? 'text-white' : 'text-text-secondary',
+                )}
+              >
+                {option.label}
+              </AppText>
+            </AppPressable>
+          )
+        })}
+      </View>
+
+      {isInitialLoading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={colors.brand.primary} />
+        </View>
+      ) : query.isError && !visibleItems.length ? (
+        <View className="flex-1 items-center justify-center px-10">
+          <MaterialIcons color={colors.text.tertiary} name="cloud-off" size={40} />
+          <AppText className="mt-3 text-center text-md font-semibold text-text-primary">
+            Couldn’t load media
+          </AppText>
+          <AppPressable
+            accessibilityRole="button"
+            className="mt-4 h-10 items-center justify-center rounded-full bg-brand px-5"
+            onPress={() => void query.refetch()}
+          >
+            <AppText className="text-sm2 font-semibold text-white">Try again</AppText>
+          </AppPressable>
+        </View>
+      ) : !visibleItems.length && !hasNextPage ? (
+        <View className="flex-1 items-center justify-center px-10">
+          <View className="h-16 w-16 items-center justify-center rounded-3xl bg-surface-accent">
+            <MaterialIcons color={colors.brand.primary} name="photo-library" size={30} />
+          </View>
+          <AppText className="mt-4 text-center text-md font-semibold text-text-primary">
+            No shared media yet
+          </AppText>
+          <AppText className="font-sans mt-1 text-center text-sm2 text-text-muted">
+            Photos and videos sent in this chat will appear here.
+          </AppText>
+        </View>
+      ) : (
+        <FlatList
+          columnWrapperStyle={{ gap: GAP }}
+          contentContainerStyle={{ gap: GAP, paddingBottom: 24 }}
+          data={visibleItems}
+          ListFooterComponent={
+            isFetchingNextPage || (hasNextPage && !visibleItems.length) ? (
+              <View className="items-center py-5">
+                <ActivityIndicator color={colors.brand.primary} />
+              </View>
+            ) : null
+          }
+          keyExtractor={(item) => item.id}
+          numColumns={COLUMNS}
+          onEndReached={handleEndReached}
+          onEndReachedThreshold={0.6}
+          renderItem={renderItem}
+          style={styles.list}
+        />
+      )}
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  list: {
+    flex: 1,
+  },
+  tileFallback: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+  },
+  videoBadge: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderRadius: 999,
+    bottom: 6,
+    flexDirection: 'row',
+    left: 6,
+    paddingLeft: 3,
+    paddingRight: 7,
+    paddingVertical: 2,
+    position: 'absolute',
+  },
+  videoBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+})
