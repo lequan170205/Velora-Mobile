@@ -38,6 +38,8 @@ export const queryKeys = {
     status: (viewerId: string, id: string) => ['reels', viewerId, 'status', id] as const,
     subtitles: (viewerId: string, id: string, language: string) =>
       ['reels', viewerId, 'subtitles', id, language] as const,
+    askQuestions: (viewerId: string, id: string) =>
+      ['reels', viewerId, 'ask-questions', id] as const,
     seriesLists: (viewerId: string) => ['reels', viewerId, 'series-list'] as const,
     seriesList: (viewerId: string, params?: Record<string, unknown>) =>
       ['reels', viewerId, 'series-list', params ?? {}] as const,

@@ -218,6 +218,16 @@ export const reelsApi = {
     })
     return response.data
   },
+  /** Questions about this reel for the Velora bot; written by the server's model on first request, then cached. */
+  getAskQuestions: async (id: string) => {
+    const response = await apiClient.get<{ reelId: string; questions: string[] }>(
+      `/content/reels/${id}/ask-questions`,
+      { timeout: 45_000 },
+    )
+    return Array.isArray(response.data?.questions)
+      ? response.data.questions.filter((question) => typeof question === 'string')
+      : []
+  },
   getContext: async (id: string, params: ReelContextParams = {}) => {
     const response = await apiClient.get<ReelContextResponse>(`/content/reels/${id}/context`, {
       params,

@@ -1,5 +1,5 @@
 import { Ionicons, MaterialIcons } from '@expo/vector-icons'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -31,6 +31,8 @@ import { useOfflineReelVideoSource } from '@/hooks/useOfflineReelVideoSource'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
 import { commentCount } from '../../api/reelComments.api'
+import { reelsApi } from '../../api/reels.api'
+import { queryKeys } from '../../constants/queryKeys'
 import { colors } from '../../constants/theme'
 import { useAskBotAboutReel } from '../../hooks/useAskBotAboutReel'
 import {
@@ -610,6 +612,18 @@ const ReelFeedItemComponent = function ReelFeedItem({
 
     return nextReel
   }, [authoritativeCommentCount, processingStatus, reel, reelDetail])
+  const canAskBot = canAskBotAboutReel(displayReel)
+  // Fetched only once the comments are open: the first request for a reel runs a model on the server.
+  const reelAskQuestions = useQuery({
+    queryKey: queryKeys.reels.askQuestions(user?.id ?? '', displayReel.id),
+    queryFn: () => reelsApi.getAskQuestions(displayReel.id),
+    enabled: Boolean(user?.id) && canAskBot && comments.isOpen,
+    staleTime: 60 * 60 * 1000,
+    retry: 1,
+  })
+  const askQuestions = reelAskQuestions.data?.length
+    ? reelAskQuestions.data
+    : buildReelAskQuestions(durationSeconds)
 
   useEffect(() => {
     const seriesId = displayReel.series?.id
@@ -2118,9 +2132,10 @@ const ReelFeedItemComponent = function ReelFeedItem({
               hashtags,
             }}
             onCommentCountChange={setAuthoritativeCommentCount}
-            {...(canAskBotAboutReel(displayReel)
+            {...(canAskBot
               ? {
-                  askQuestions: buildReelAskQuestions(durationSeconds),
+                  askQuestions,
+                  askQuestionsLoading: reelAskQuestions.isLoading,
                   pendingAskQuestion: askBot.isPending ? askBot.variables.question : null,
                   onAskQuestion: (question: string) => {
                     if (askBot.isPending) return

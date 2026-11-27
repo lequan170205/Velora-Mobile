@@ -47,11 +47,24 @@ test('shares the reel with the bot before sending the question', () => {
   assert.match(source, /openConversation\(conversationId\)/)
 })
 
-test('comments sheet shows the questions above the reel details', () => {
+test('comments sheet shows the questions under the description, above the comments', () => {
   const source = read('src/components/reels/ReelCommentsSheet.tsx')
-  const chips = source.indexOf('<AskBotQuestions')
   const header = source.indexOf('<ReelDetailsHeader details={details} />')
-  assert.ok(chips > 0 && chips < header)
+  const chips = source.indexOf('<AskBotQuestions', header)
+  const comments = source.indexOf('<CommentList', header)
+  assert.ok(header > 0 && chips > header && comments > chips)
+  // Wrapped, not a sideways scroll: a horizontal list inside the sheet loses its swipe to the sheet.
+  assert.match(source, /flex-row flex-wrap/)
+  assert.doesNotMatch(source, /<ScrollView\s+horizontal/)
   assert.match(source, /min-h-\[44px\]/)
   assert.match(source, /disabled=\{pendingQuestion !== null\}/)
+})
+
+test('questions written for the reel come from the server once the comments are open', () => {
+  const api = read('src/api/reels.api.ts')
+  assert.match(api, /\/content\/reels\/\$\{id\}\/ask-questions/)
+  const feed = read('src/components/reels/ReelFeedItem.tsx')
+  assert.match(feed, /enabled: Boolean\(user\?\.id\) && canAskBot && comments\.isOpen/)
+  // Generic questions stay as the fallback when the server has none.
+  assert.match(feed, /reelAskQuestions\.data\?\.length\s*\?\s*reelAskQuestions\.data\s*:\s*buildReelAskQuestions/)
 })
