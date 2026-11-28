@@ -122,6 +122,8 @@ type PagerViewRef = React.ElementRef<typeof PagerView>
 
 interface ReelsViewerProps {
   bottomContentInset?: number
+  /** Increment to reload the public feed from the top (Reels tab tapped again). */
+  refreshRequestId?: number
   contextItems?: Reel[]
   contextSource?: ReelContextSource
   eventSource?: ReelEventSource
@@ -195,6 +197,7 @@ const buildReelVideoPrefetchPlan = (
 
 export function ReelsViewer({
   bottomContentInset = 0,
+  refreshRequestId = 0,
   contextItems = [],
   contextSource = 'profile',
   eventSource,
@@ -1995,6 +1998,18 @@ export function ReelsViewer({
     selectedFeedTab,
     shouldAllowRefresh,
   ])
+
+  // The parent bumps refreshRequestId when the Reels tab is tapped while already open. A ref holds
+  // the last handled id so a new handleRefresh identity never replays an old request.
+  const handledRefreshRequestIdRef = useRef(refreshRequestId)
+  useEffect(() => {
+    if (refreshRequestId === handledRefreshRequestIdRef.current) {
+      return
+    }
+
+    handledRefreshRequestIdRef.current = refreshRequestId
+    void handleRefresh()
+  }, [handleRefresh, refreshRequestId])
 
   const pullToRefreshGesture = useMemo(
     () =>

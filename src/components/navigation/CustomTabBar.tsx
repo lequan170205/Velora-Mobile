@@ -217,12 +217,15 @@ type CustomTabBarSurfaceProps = {
   activeIndex: number
   forceDarkTheme?: boolean
   onTabSelect: (nextIndex: number, routeName: string) => boolean | void
+  /** Called when the already-selected tab is tapped again (e.g. to reload its content). */
+  onTabReselect?: (index: number, routeName: string) => void
 }
 
 export const CustomTabBarSurface = React.memo(function CustomTabBarSurface({
   activeIndex,
   forceDarkTheme = false,
   onTabSelect,
+  onTabReselect,
 }: CustomTabBarSurfaceProps) {
   const paperTheme = useTheme<MD3Theme>()
   const insets = useSafeAreaInsets()
@@ -267,7 +270,14 @@ export const CustomTabBarSurface = React.memo(function CustomTabBarSurface({
   const handleSelect = useCallback(
     (nextIndex: number) => {
       const tab = TABS[nextIndex]
-      if (!tab || nextIndex === selectedIndex) {
+      if (!tab) {
+        return
+      }
+
+      if (nextIndex === selectedIndex) {
+        if (nextIndex === activeIndex) {
+          onTabReselect?.(nextIndex, tab.name)
+        }
         return
       }
 
@@ -277,7 +287,7 @@ export const CustomTabBarSurface = React.memo(function CustomTabBarSurface({
         setSelectedIndex(activeIndex)
       }
     },
-    [activeIndex, onTabSelect, selectedIndex],
+    [activeIndex, onTabReselect, onTabSelect, selectedIndex],
   )
 
   return (
@@ -338,7 +348,27 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
     [navigation, state.routes],
   )
 
-  return <CustomTabBarSurface activeIndex={state.index} onTabSelect={handleTabSelect} />
+  // Matches React Navigation's own tab bar: tapping the focused tab emits `tabPress` without
+  // navigating, so a screen can listen for it (the Reels tab reloads its feed).
+  const handleTabReselect = useCallback(
+    (index: number) => {
+      const route = state.routes[index]
+      if (!route) {
+        return
+      }
+
+      navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
+    },
+    [navigation, state.routes],
+  )
+
+  return (
+    <CustomTabBarSurface
+      activeIndex={state.index}
+      onTabSelect={handleTabSelect}
+      onTabReselect={handleTabReselect}
+    />
+  )
 }
 
 export default React.memo(CustomTabBar)
