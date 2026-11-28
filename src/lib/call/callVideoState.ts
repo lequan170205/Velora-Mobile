@@ -1,5 +1,6 @@
 import type {
   CallType,
+  CameraFacing,
   LocalVideoSyncState,
   RemoteVideoState,
   VideoStateUpdatedPayload,
@@ -182,3 +183,11 @@ export const applyLocalVideoAck = (
 
 export const boundedRetryDelay = (attempt: number, baseMs: number, maxMs: number) =>
   Math.min(baseMs * 2 ** Math.max(0, attempt), maxMs)
+
+/**
+ * The self-view is mirrored only for the front camera, like a mirror. A rear
+ * camera must be shown as it is: mirrored, it moves the wrong way when the
+ * phone is turned and shows text back to front. The remote participant always
+ * receives, and the remote view always shows, the unmirrored frames.
+ */
+export const shouldMirrorLocalPreview = (facing: CameraFacing) => facing === 'user'

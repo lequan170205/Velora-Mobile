@@ -34,6 +34,7 @@ import { VideoParticipantGrid } from '../../src/components/call/VideoParticipant
 import { queryKeys } from '../../src/constants/queryKeys'
 import { colors } from '../../src/constants/theme'
 import { createCallRequestId } from '../../src/lib/call/callSocket'
+import { shouldMirrorLocalPreview } from '../../src/lib/call/callVideoState'
 import { useRingbackTone } from '../../src/lib/call/useRingbackTone'
 import { veloraSystemCalls } from '../../src/lib/systemCalls/veloraSystemCalls'
 import { useCall } from '../../src/providers/CallProvider'
@@ -110,6 +111,7 @@ export default function ActiveCallScreen() {
     remoteStreamUrl,
     remoteVideoState,
     speakerEnabled,
+    cameraFacing,
   } = useCallStore()
   const [nowMs, setNowMs] = useState(Date.now())
   const [chromeVisible, setChromeVisible] = useState(true)
@@ -897,7 +899,7 @@ export default function ActiveCallScreen() {
                   pointerEvents="none"
                   streamURL={localStreamUrl ?? ''}
                   objectFit="cover"
-                  mirror
+                  mirror={shouldMirrorLocalPreview(cameraFacing)}
                   zOrder={0}
                   style={{
                     position: 'absolute',
