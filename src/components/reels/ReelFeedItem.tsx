@@ -464,7 +464,10 @@ const ReelFeedItemComponent = function ReelFeedItem({
   const [scrubPosition, setScrubPosition] = useState(0)
   const [scrubberWidth, setScrubberWidth] = useState(0)
   const [showActionsMenu, setShowActionsMenu] = useState(false)
+  // Measured separately: the action column is usually taller than the caption, and sizing the
+  // subtitle off the whole row left a gap above the username whenever no series chip showed.
   const [metadataCopyHeight, setMetadataCopyHeight] = useState(0)
+  const [metadataActions, setMetadataActions] = useState({ height: 0, width: 0 })
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showShareSheet, setShowShareSheet] = useState(false)
   const comments = useReelCommentsSheet({
@@ -810,7 +813,12 @@ const ReelFeedItemComponent = function ReelFeedItem({
   const scrubRailBottom = safeBottomContentInset
   const metadataBottom =
     safeBottomContentInset + (isSeriesPlayback ? 8 : METADATA_GAP_ABOVE_SCRUB_RAIL)
-  const transcriptOverlayBottom = metadataBottom + Math.max(metadataCopyHeight, 52) + 12
+  const transcriptOffsetAboveMetadata = Math.max(metadataCopyHeight, 52) + 12
+  const transcriptOverlayBottom = metadataBottom + transcriptOffsetAboveMetadata
+  // Sitting just above the caption can put the subtitle beside the comment/share column; keep it
+  // clear of those buttons instead of drawing over them.
+  const transcriptOverlayRight =
+    metadataActions.height > transcriptOffsetAboveMetadata ? 16 + metadataActions.width + 8 : 16
   const timelineLabel = formatPlaybackTime(timelinePosition)
   const timelineChipWidth = TIMELINE_CHIP_WIDTH
   const processingMessage = displayReel.message ?? displayReel.processingMessage
@@ -1896,7 +1904,7 @@ const ReelFeedItemComponent = function ReelFeedItem({
             pointerEvents="none"
             style={[
               styles.transcriptOverlay,
-              { bottom: transcriptOverlayBottom },
+              { bottom: transcriptOverlayBottom, right: transcriptOverlayRight },
               comments.overlayStyle,
             ]}
           >
@@ -1933,15 +1941,14 @@ const ReelFeedItemComponent = function ReelFeedItem({
           style={[{ bottom: metadataBottom }, comments.overlayStyle]}
         >
           {/* Hidden here, not on the animated parent: the comments overlay style always sets its own opacity and wins over a static one. */}
-          <View
-            className="px-4"
-            style={clearDisplay ? { opacity: 0 } : undefined}
-            onLayout={({ nativeEvent }) => {
-              setMetadataCopyHeight(nativeEvent.layout.height)
-            }}
-          >
+          <View className="px-4" style={clearDisplay ? { opacity: 0 } : undefined}>
             <View className="flex-row items-end">
-              <View className="min-w-0 flex-1 pr-3">
+              <View
+                className="min-w-0 flex-1 pr-3"
+                onLayout={({ nativeEvent }) => {
+                  setMetadataCopyHeight(nativeEvent.layout.height)
+                }}
+              >
                 {displayReel.series && !isSeriesPlayback ? (
                   <TouchableOpacity
                     accessibilityLabel={`Open ${displayReel.series.title}, episode ${displayReel.series.episodeNumber}`}
@@ -2037,7 +2044,17 @@ const ReelFeedItemComponent = function ReelFeedItem({
                 ) : null}
               </View>
 
-              <View className="ml-auto shrink-0 items-center gap-2.5">
+              <View
+                className="ml-auto shrink-0 items-center gap-2.5"
+                onLayout={({ nativeEvent }) => {
+                  const { height, width } = nativeEvent.layout
+                  setMetadataActions((current) =>
+                    current.height === height && current.width === width
+                      ? current
+                      : { height, width },
+                  )
+                }}
+              >
                 {user?.id && !displayReel.id.startsWith(CHAT_SHARED_REEL_FALLBACK_ID_PREFIX) ? (
                   <TouchableOpacity
                     accessibilityLabel="Open comments"
