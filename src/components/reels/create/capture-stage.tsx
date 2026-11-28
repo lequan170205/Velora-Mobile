@@ -25,6 +25,11 @@ type CameraViewHandle = {
   stopRecording: () => void
 }
 
+const formatRecordingClock = (elapsedMs: number) => {
+  const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000))
+  return `${Math.floor(totalSeconds / 60)}:${(totalSeconds % 60).toString().padStart(2, '0')}`
+}
+
 export function CaptureStage({ controller }: { controller: ReelCreatorController }) {
   const colors = useThemeColors()
 
@@ -44,6 +49,7 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
   const [isCameraReady, setIsCameraReady] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
+  const [recordingElapsedMs, setRecordingElapsedMs] = useState(0)
   const hasSavedDraft = Boolean(controller.availableDraft?.asset)
   const hasCameraAccess = Boolean(cameraPermission?.granted && microphonePermission?.granted)
 
@@ -58,6 +64,23 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
       await requestMicrophonePermission()
     })()
   }, [requestCameraPermission, requestMicrophonePermission])
+
+  useEffect(() => {
+    if (!isRecording) {
+      setRecordingElapsedMs(0)
+      return
+    }
+
+    const startedAt = Date.now()
+    const maxElapsedMs = controller.selectedDuration * 1000
+    const timer = setInterval(() => {
+      setRecordingElapsedMs(Math.min(maxElapsedMs, Date.now() - startedAt))
+    }, 250)
+
+    return () => {
+      clearInterval(timer)
+    }
+  }, [controller.selectedDuration, isRecording])
 
   const ensureCameraAccess = useCallback(async () => {
     const nextCameraPermission = cameraPermission?.granted
@@ -323,25 +346,62 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
 
         {!controller.selectedAsset ? (
           <>
-            <View className="items-center">
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row gap-3">
-                  {durationOptions.map((option) => (
-                    <SegmentedPill
-                      key={option}
-                      label={`${option}s`}
-                      active={controller.selectedDuration === option}
-                      onPress={() => {
-                        controller.setSelectedDuration(option)
-                      }}
-                    />
-                  ))}
+            {isRecording ? (
+              <View
+                className="items-center"
+                accessibilityLiveRegion="polite"
+                accessibilityLabel={`Recording, ${formatRecordingClock(recordingElapsedMs)} of ${formatRecordingClock(controller.selectedDuration * 1000)}`}
+              >
+                <View className="flex-row items-center rounded-full bg-black/55 px-4 py-2">
+                  <View className="mr-2 h-2.5 w-2.5 rounded-full bg-reel-accent" />
+                  <Text
+                    style={{
+                      color: colors.text.inverse,
+                      fontFamily: typography.fonts.bodyBold,
+                      fontSize: 16,
+                      fontVariant: ['tabular-nums'],
+                    }}
+                  >
+                    {formatRecordingClock(recordingElapsedMs)}
+                  </Text>
+                  <Text
+                    className="font-sans ml-1"
+                    style={{ color: 'rgba(255,255,255,0.72)', fontVariant: ['tabular-nums'] }}
+                  >
+                    / {formatRecordingClock(controller.selectedDuration * 1000)}
+                  </Text>
                 </View>
-              </ScrollView>
-              <Text className="font-sans mt-2 text-xs2" style={{ color: 'rgba(255,255,255,0.72)' }}>
-                Records up to {controller.selectedDuration}s
-              </Text>
-            </View>
+                <Text
+                  className="font-sans mt-2 text-xs2"
+                  style={{ color: 'rgba(255,255,255,0.72)' }}
+                >
+                  Recording… tap stop to finish
+                </Text>
+              </View>
+            ) : (
+              <View className="items-center">
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <View className="flex-row gap-3">
+                    {durationOptions.map((option) => (
+                      <SegmentedPill
+                        key={option}
+                        label={`${option}s`}
+                        active={controller.selectedDuration === option}
+                        onPress={() => {
+                          controller.setSelectedDuration(option)
+                        }}
+                      />
+                    ))}
+                  </View>
+                </ScrollView>
+                <Text
+                  className="font-sans mt-2 text-xs2"
+                  style={{ color: 'rgba(255,255,255,0.72)' }}
+                >
+                  Records up to {controller.selectedDuration}s
+                </Text>
+              </View>
+            )}
 
             <View className="mt-6 flex-row items-center justify-between">
               <TouchableOpacity
