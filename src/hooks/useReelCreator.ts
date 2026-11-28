@@ -356,7 +356,10 @@ export function useReelCreator() {
       mediaTypes: ['videos'],
       allowsEditing: false,
       quality: 1,
-      videoExportPreset: ImagePicker.VideoExportPreset.MediumQuality,
+      // iOS only (Android ignores it). MediumQuality re-encoded imports to ~360x480, and the server
+      // never upscales, so those reels stayed blurry. 1080p H.264 keeps full quality while still
+      // converting 4K/HEVC/HDR library clips into something every player and the encoder accept.
+      videoExportPreset: ImagePicker.VideoExportPreset.H264_1920x1080,
       videoMaxDuration: 90,
     })
 
