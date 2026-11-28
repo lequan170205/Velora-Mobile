@@ -64,6 +64,14 @@ test('reels viewer keeps the original text tabs and capture controls', () => {
   assert.doesNotMatch(captureStage, /h-\[104px\] w-\[104px\][^\n]*border/)
 })
 
+test('the reel camera waits for an in-progress call instead of fighting it for the camera', () => {
+  // Opening the reel camera during a call made both contend for the device and stutter.
+  assert.match(captureStage, /useCallStore\(/)
+  assert.match(captureStage, /const canShowCamera = hasCameraAccess && !cameraError && !isCallInProgress/)
+  assert.match(captureStage, /\) : canShowCamera \? \(\s*<CameraView/)
+  assert.match(captureStage, /if \(isCallInProgress\) \{\s*Alert\.alert\(/)
+})
+
 test('reel video viewport ends above the docked rail and headers respect the safe area', () => {
   assert.match(
     reelsViewer,

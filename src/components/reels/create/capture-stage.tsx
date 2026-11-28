@@ -11,6 +11,7 @@ import { durationOptions } from '../../../constants/reel-creator'
 import { lightColors, typography } from '../../../constants/theme'
 import { useThemeColors } from '../../../hooks/useThemeColors'
 import { formatDurationLabel } from '../../../lib/reels'
+import { useCallStore } from '../../../stores/callStore'
 import { ReelVideo } from '../ReelVideo'
 
 import { GlassIconButton, SegmentedPill } from './shared-ui'
@@ -52,6 +53,16 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
   const [recordingElapsedMs, setRecordingElapsedMs] = useState(0)
   const hasSavedDraft = Boolean(controller.availableDraft?.asset)
   const hasCameraAccess = Boolean(cameraPermission?.granted && microphonePermission?.granted)
+  // A call holds the camera and microphone. Opening the reel camera on top of it made the two
+  // fight over the device and the preview stuttered, so wait for the call to end instead.
+  const isCallInProgress = useCallStore(
+    (state) =>
+      state.phase === 'outgoing_ringing' ||
+      state.phase === 'connecting' ||
+      state.phase === 'reconnecting' ||
+      state.phase === 'active',
+  )
+  const canShowCamera = hasCameraAccess && !cameraError && !isCallInProgress
 
   useEffect(() => {
     if (didAskPermissionRef.current) {
@@ -107,6 +118,14 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
       return
     }
 
+    if (isCallInProgress) {
+      Alert.alert(
+        'You are in a call',
+        'End the call to record a reel, or import a video from your library.',
+      )
+      return
+    }
+
     const canRecord = await ensureCameraAccess()
     if (!canRecord) {
       return
@@ -135,7 +154,7 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
     } finally {
       setIsRecording(false)
     }
-  }, [controller, ensureCameraAccess, isCameraReady, isRecording])
+  }, [controller, ensureCameraAccess, isCallInProgress, isCameraReady, isRecording])
 
   const toggleCameraFacing = useCallback(() => {
     setIsCameraReady(false)
@@ -160,7 +179,7 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
             contentFit="cover"
             style={{ width: '100%', height: '100%', backgroundColor: colors.reel.canvasDark }}
           />
-        ) : hasCameraAccess && !cameraError ? (
+        ) : canShowCamera ? (
           <CameraView
             ref={cameraRef as React.Ref<React.ElementRef<typeof CameraView>>}
             active
@@ -194,26 +213,30 @@ export function CaptureStage({ controller }: { controller: ReelCreatorController
               className="font-sans mt-5 text-center text-base2 leading-6"
               style={{ color: 'rgba(255,255,255,0.72)' }}
             >
-              {cameraError ?? 'Allow camera and microphone access to record inside Velora.'}
+              {isCallInProgress
+                ? 'The camera is in use by your call. End the call to record, or import a video from your library.'
+                : (cameraError ?? 'Allow camera and microphone access to record inside Velora.')}
             </Text>
-            <TouchableOpacity
-              className="mt-6 rounded-full bg-reel-accent px-6 py-3.5"
-              activeOpacity={0.84}
-              onPress={() => {
-                setCameraError(null)
-                void ensureCameraAccess()
-              }}
-            >
-              <Text style={{ color: colors.text.inverse, fontFamily: typography.fonts.bodyBold }}>
-                {hasCameraAccess ? 'Retry camera' : 'Allow camera'}
-              </Text>
-            </TouchableOpacity>
+            {isCallInProgress ? null : (
+              <TouchableOpacity
+                className="mt-6 rounded-full bg-reel-accent px-6 py-3.5"
+                activeOpacity={0.84}
+                onPress={() => {
+                  setCameraError(null)
+                  void ensureCameraAccess()
+                }}
+              >
+                <Text style={{ color: colors.text.inverse, fontFamily: typography.fonts.bodyBold }}>
+                  {hasCameraAccess ? 'Retry camera' : 'Allow camera'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </LinearGradient>
         )}
       </View>
 
       {/* Scrim for the controls over video only: over the permission prompt it would dim the button. */}
-      {controller.selectedAsset || (hasCameraAccess && !cameraError) ? (
+      {controller.selectedAsset || canShowCamera ? (
         <LinearGradient
           colors={['rgba(0,0,0,0.72)', 'rgba(0,0,0,0.06)', 'rgba(0,0,0,0.92)']}
           locations={[0, 0.46, 1]}
