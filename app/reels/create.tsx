@@ -1,3 +1,4 @@
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { StatusBar } from 'expo-status-bar'
 import React from 'react'
 import { View } from 'react-native'
@@ -21,13 +22,18 @@ export default function CreateReelScreen() {
       <CaptureStage controller={controller} />
     )
 
+  // This screen is a fullScreenModal: on iOS that is a separate native window above the root, so
+  // sheets portaled to the app-level provider (the series picker) opened behind it, invisible.
+  // A provider inside the modal renders them in this window.
   return (
-    <View className="flex-1 bg-reel-canvas">
-      <StatusBar style={controller.stage === 'capture' || isDark ? 'light' : 'dark'} />
-      <View className="flex-1">
-        {activeStage}
-        <ImportOverlay importState={controller.importState} />
+    <BottomSheetModalProvider>
+      <View className="flex-1 bg-reel-canvas">
+        <StatusBar style={controller.stage === 'capture' || isDark ? 'light' : 'dark'} />
+        <View className="flex-1">
+          {activeStage}
+          <ImportOverlay importState={controller.importState} />
+        </View>
       </View>
-    </View>
+    </BottomSheetModalProvider>
   )
 }
