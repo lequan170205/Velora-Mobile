@@ -26,6 +26,7 @@ import {
 } from '../lib/call/callConstants'
 import { safeCallErrorCode, shortCallId } from '../lib/call/callDebug'
 import { rememberTerminalCall, type CallLifecycleTerminalState } from '../lib/call/callLifecycle'
+import { createCallOutcomeBuffer, type CallOutcomeBuffer } from '../lib/call/callOutcomeBuffer'
 import {
   cameraConstraints,
   getAcceptIncomingCallFailureCode,
@@ -2407,6 +2408,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
       const telemetry = new CallTelemetrySession('outgoing')
       let lateJoinSocket: CallSocket | null = null
+      let outcomeBuffer: CallOutcomeBuffer | null = null
       telemetrySessionRef.current = telemetry
       telemetry.record('call_attempt', { outcome: 'started' })
       telemetry.recordLifecycle('ringing', { outcome: 'started' })
@@ -2469,6 +2471,9 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           assertOutgoingAttemptCurrent()
           lateJoinSocket = socket
         }
+        // The callee can answer, decline or hang up before call_joined reaches
+        // this caller; keep those outcomes instead of missing them.
+        if (!lateJoinRequest) outcomeBuffer = createCallOutcomeBuffer(socket)
         const joined = lateJoinRequest
           ? await emitAndWaitForEvent<'join_group_call', 'call_joined'>(
               socket,
@@ -2589,7 +2594,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         try {
           answerOutcome = joined.session.isGroupCall
             ? 'answered'
-            : await Promise.race([
+            : (outcomeBuffer?.take(joined.callId) ??
+              (await Promise.race([
                 waitForEventWhere(socket, 'call_answered', {
                   timeoutMs: answerWaitTimeoutMs,
                   registry: answerWaitRegistry,
@@ -2605,10 +2611,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   registry: answerWaitRegistry,
                   filter: (payload) => payload.callId === joined.callId,
                 }).then(() => 'rejected' as const),
-              ])
+              ])))
         } finally {
           waitRegistryRef.current.delete(cancelAnswerWaits)
           clearWaitRegistry(answerWaitRegistry)
+          outcomeBuffer?.stop()
         }
         if (answerOutcome !== 'answered') return
 
@@ -2690,6 +2697,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         }
         await teardownOnce('start_call_failed', { errorMessage: 'Unable to set up the call' })
       } finally {
+        outcomeBuffer?.stop()
         outgoingStartInFlightRef.current = false
       }
     },

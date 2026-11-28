@@ -28,6 +28,7 @@ const createRuntime = (isGroupCall, error, hasRemoteAudio = false) => {
     '../../stores/callStore': { useCallStore: store },
     './callConstants': { REMOTE_CONSUMER_MAX_RETRY_ATTEMPTS: 1 },
     './callDebug': { safeCallErrorCode: () => 'test', shortCallId: (id) => id },
+    './callIcePath': { selectedCallIcePath: () => null },
     './callPolicies': {
       isCallSetupCancelledError: () => false,
       isTerminalRemoteMediaError: (failure) => /^(Producer|Room) not found$/.test(failure.message),

@@ -17,6 +17,7 @@ import {
   VOICE_OPUS_CODEC_OPTIONS,
 } from './callConstants'
 import { safeCallErrorCode, shortCallId } from './callDebug'
+import { selectedCallIcePath, type CallIceStatsReport } from './callIcePath'
 import { isCallSetupCancelledError, isTerminalRemoteMediaError, stableJson } from './callPolicies'
 import { createCallRequestId, emitAndWaitForEvent } from './callSocket'
 import {
@@ -175,6 +176,27 @@ export const useCallMediaTransportRuntime = ({
   armRemoteAudioFallback,
   ensureLocalVideoProducer,
 }: MediaTransportRuntimeOptions) => {
+  // Which candidate pair each transport selected once audio flows: direct or
+  // through the TURN relay, and over which protocol. Best effort only.
+  const recordSelectedIcePaths = useCallback(() => {
+    const telemetry = telemetrySessionRef.current
+    if (!telemetry) return
+    const transports = [
+      ['recv', recvTransportRef.current],
+      ['send', sendTransportRef.current],
+    ] as const
+    for (const [direction, transport] of transports) {
+      if (!transport) continue
+      void transport
+        .getStats()
+        .then((report) => {
+          const icePath = selectedCallIcePath(report as unknown as CallIceStatsReport, direction)
+          if (icePath) telemetry.record('ice_path', { outcome: 'succeeded', details: { icePath } })
+        })
+        .catch(() => undefined)
+    }
+  }, [recvTransportRef, sendTransportRef, telemetrySessionRef])
+
   const ensureDeviceLoaded = useCallback(
     async (payload: CallJoinedPayload) => {
       const rtpCapabilitiesKey = stableJson(payload.rtpCapabilities)
@@ -555,6 +577,7 @@ export const useCallMediaTransportRuntime = ({
           // stream. This is our client-side, privacy-safe usability proxy;
           // it intentionally does not inspect or record audio content.
           telemetrySessionRef.current?.record('remote_audio_ready', { outcome: 'succeeded' })
+          recordSelectedIcePaths()
           confirmAudioFlow()
         }
         if (wasWaitingForPeerAudio) startTimer(useCallStore.getState().durationSec)
@@ -748,6 +771,7 @@ export const useCallMediaTransportRuntime = ({
       retryingProducerIdsRef,
       remoteConsumerRetryStateRef,
       recordGroupMicProducer,
+      recordSelectedIcePaths,
       scheduleRtcStatsLog,
       socketRef,
       startTimer,

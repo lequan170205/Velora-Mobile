@@ -15,6 +15,7 @@ import { createUuid } from '../uuid'
 
 import { callLifecycleTelemetryStage, reduceCallLifecycle } from './callLifecycle'
 
+import type { CallIcePath } from './callIcePath'
 import type { CallLifecycleState } from './callLifecycle'
 import type { CallTelemetryOutboxItemModel } from '../../database/models/CallTelemetryOutboxItemModel'
 import type { CallDirection } from '../../types/call.types'
@@ -65,7 +66,8 @@ export type CallTelemetryAudioRoute = {
 }
 
 export type CallTelemetryDetails = {
-  audioRoute: CallTelemetryAudioRoute
+  audioRoute?: CallTelemetryAudioRoute
+  icePath?: CallIcePath
 }
 
 export type CallTelemetryEvent = {
