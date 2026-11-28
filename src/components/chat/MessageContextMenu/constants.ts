@@ -22,6 +22,7 @@ export interface MessageContextMenuTokens {
   textSecondary: string
   textInverse: string
   accent: string
+  accentSoft: string
   danger: string
   dangerSoft: string
   incomingBubble: string
@@ -30,13 +31,12 @@ export interface MessageContextMenuTokens {
   shadow: string
 }
 
-// Must stay in sync with the backend reaction validator: reactions outside
-// this set are rejected server-side, so no picker may offer more.
+// The backend accepts any emoji string (AddReactionSchema + a 32-char cap in
+// conversation-service). This set seeds the extended picker's "Popular" row
+// until the user has reacted with something, after which Recent replaces it.
 export const VALID_EMOJIS = ['👍', '❤️', '😂', '😢', '😮', '😡', '👏', '🎉'] as const
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢'] as const
-
-export const EXTENDED_EMOJIS = VALID_EMOJIS
 
 export const MESSAGE_CONTEXT_ACTIONS: readonly MessageContextActionConfig[] = [
   {
@@ -83,7 +83,6 @@ export const MENU_MIN_W = 280
 export const MENU_MAX_W = 340
 
 export const IOS_MENU_SPRING = { damping: 16, stiffness: 320, mass: 0.6 } as const
-export const PICKER_SPRING = { damping: 22, stiffness: 260, mass: 0.6 } as const
 
 export function getMessageContextMenuTokens(
   theme: MD3Theme,
@@ -99,6 +98,7 @@ export function getMessageContextMenuTokens(
     textSecondary: theme.colors.onSurfaceVariant,
     textInverse: theme.colors.onPrimary,
     accent: theme.colors.primary,
+    accentSoft: withAlpha(theme.colors.primary, 0.14),
     danger: theme.colors.error,
     dangerSoft: 'rgba(255,59,48,0.12)',
     incomingBubble: colors.bubble.incoming,
@@ -106,4 +106,12 @@ export function getMessageContextMenuTokens(
     mediaPlaceholder: colors.surface.placeholder,
     shadow: '#000000',
   }
+}
+
+/** Accepts `#RRGGBB` (paper primary); anything else is returned unchanged. */
+function withAlpha(color: string, alpha: number) {
+  const match = /^#([0-9a-f]{6})$/i.exec(color)
+  if (!match) return color
+  const value = Number.parseInt(match[1] ?? '', 16)
+  return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${alpha})`
 }

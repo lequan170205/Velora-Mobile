@@ -36,7 +36,8 @@ test('reaction details always open on All and remain filterable by emoji', () =>
   assert.match(reactionSheet, /useState\(ALL_FILTER\)/)
   assert.match(reactionSheet, /setSelectedFilter\(ALL_FILTER\)/)
   assert.doesNotMatch(reactionSheet, /initialEmoji/)
-  assert.match(reactionSheet, /All \{data\?\.total \?\? 0\}/)
+  assert.match(reactionSheet, /All \{total\}/)
+  assert.match(reactionSheet, /\(data\?\.total \?\? 0\)/)
   assert.match(reactionSheet, /setSelectedFilter\(emoji\)/)
 })
 

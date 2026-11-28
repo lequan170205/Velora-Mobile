@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react'
 
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 
+import { useRemoveReaction } from '../../hooks/useMessageActions'
 import { describeGroupActivity } from '../../lib/groupActivity'
 import { getMessageBubbleRecyclingKey } from '../../lib/messageBubbleRecycling'
 import { getPersonName } from '../../lib/personName'
@@ -85,6 +86,31 @@ const getReactionDisplayMessage = (message: MessageBubbleProps['message']) => {
   }
 }
 
+/**
+ * Mounted only while the reaction details are open, so the removal mutation is
+ * not subscribed once per visible bubble. It mutates the original message by
+ * id; the grouped display copy is never written back.
+ */
+function OwnReactionAwareDetailsSheet({
+  conversationId,
+  ...props
+}: Omit<React.ComponentProps<typeof ReactionDetailsSheet>, 'onRemoveOwnReaction'> & {
+  conversationId: string
+}) {
+  const { mutateAsync: removeReaction } = useRemoveReaction()
+  const { messageId } = props
+  const handleRemoveOwnReaction = useCallback(
+    () =>
+      removeReaction({ messageId, conversationId }).then(
+        () => true,
+        () => false,
+      ),
+    [conversationId, messageId, removeReaction],
+  )
+
+  return <ReactionDetailsSheet {...props} onRemoveOwnReaction={handleRemoveOwnReaction} />
+}
+
 export function MessageBubble({ currentUserId, onCallBack, ...props }: MessageBubbleProps) {
   const { message, onOpenContextMenu, onReactionPress } = props
   const reactionDetailsSheetRef = useRef<BottomSheetModal>(null)
@@ -153,9 +179,10 @@ export function MessageBubble({ currentUserId, onCallBack, ...props }: MessageBu
         {...(onOpenContextMenu ? { onOpenContextMenu: handleOpenContextMenu } : {})}
       />
       {isReactionDetailsOpen ? (
-        <ReactionDetailsSheet
+        <OwnReactionAwareDetailsSheet
           sheetRef={reactionDetailsSheetRef}
           messageId={message.id}
+          conversationId={props.conversationId || message.conversationId}
           reactionSignature={reactionSignature}
           onDismiss={handleReactionDetailsDismiss}
         />

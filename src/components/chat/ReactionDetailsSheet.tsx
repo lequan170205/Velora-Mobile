@@ -5,6 +5,7 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet'
 import { useQuery } from '@tanstack/react-query'
+import * as Haptics from 'expo-haptics'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,6 +20,8 @@ interface ReactionDetailsSheetProps {
   sheetRef: React.RefObject<BottomSheetModal | null>
   messageId: string
   reactionSignature: string
+  /** Removes the viewer's reaction; resolves false when the request failed. */
+  onRemoveOwnReaction: () => Promise<boolean>
   onDismiss: () => void
 }
 
@@ -47,6 +50,7 @@ export function ReactionDetailsSheet({
   sheetRef,
   messageId,
   reactionSignature,
+  onRemoveOwnReaction,
   onDismiss,
 }: ReactionDetailsSheetProps) {
   const colors = useThemeColors()
@@ -54,6 +58,8 @@ export function ReactionDetailsSheet({
   const insets = useSafeAreaInsets()
   const currentUserId = useAuthStore((state) => state.user?.id)
   const [selectedFilter, setSelectedFilter] = useState(ALL_FILTER)
+  // Hides the viewer's row the moment they remove it, before the refetch lands.
+  const [hasRemovedOwnReaction, setHasRemovedOwnReaction] = useState(false)
   const snapPoints = useMemo(() => [INITIAL_SNAP_POINT, EXPANDED_SNAP_POINT], [])
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -64,6 +70,7 @@ export function ReactionDetailsSheet({
 
   useEffect(() => {
     setSelectedFilter(ALL_FILTER)
+    setHasRemovedOwnReaction(false)
     const frame = requestAnimationFrame(() => sheetRef.current?.present())
     return () => cancelAnimationFrame(frame)
   }, [messageId, sheetRef])
@@ -72,15 +79,23 @@ export function ReactionDetailsSheet({
     void refetch()
   }, [reactionSignature, refetch])
 
+  const reactions = useMemo(
+    () =>
+      (data?.reactions ?? []).filter(
+        (reaction) => !(hasRemovedOwnReaction && reaction.userId === currentUserId),
+      ),
+    [currentUserId, data?.reactions, hasRemovedOwnReaction],
+  )
+
   const reactionCounts = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const reaction of data?.reactions ?? []) {
+    for (const reaction of reactions) {
       counts.set(reaction.emoji, (counts.get(reaction.emoji) ?? 0) + 1)
     }
     return Array.from(counts.entries()).sort(
       (left, right) => right[1] - left[1] || left[0].localeCompare(right[0]),
     )
-  }, [data?.reactions])
+  }, [reactions])
 
   useEffect(() => {
     if (selectedFilter === ALL_FILTER) return
@@ -91,8 +106,8 @@ export function ReactionDetailsSheet({
   const visibleReactions = useMemo(() => {
     const filtered =
       selectedFilter === ALL_FILTER
-        ? [...(data?.reactions ?? [])]
-        : (data?.reactions ?? []).filter((reaction) => reaction.emoji === selectedFilter)
+        ? [...reactions]
+        : reactions.filter((reaction) => reaction.emoji === selectedFilter)
 
     return filtered.sort((left, right) => {
       const leftIsCurrentUser = left.userId === currentUserId
@@ -100,7 +115,24 @@ export function ReactionDetailsSheet({
       if (leftIsCurrentUser !== rightIsCurrentUser) return leftIsCurrentUser ? -1 : 1
       return Date.parse(left.createdAt) - Date.parse(right.createdAt)
     })
-  }, [currentUserId, data?.reactions, selectedFilter])
+  }, [currentUserId, reactions, selectedFilter])
+
+  // The server total still counts the viewer until the refetch after removal lands.
+  const ownReactionStillCounted =
+    hasRemovedOwnReaction &&
+    (data?.reactions ?? []).some((reaction) => reaction.userId === currentUserId)
+  const total = Math.max(0, (data?.total ?? 0) - (ownReactionStillCounted ? 1 : 0))
+
+  const handleRemoveOwnReaction = () => {
+    if (hasRemovedOwnReaction) return
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setHasRemovedOwnReaction(true)
+    void onRemoveOwnReaction().then((removed) => {
+      if (!removed) setHasRemovedOwnReaction(false)
+    })
+    // Nothing left to show once the viewer's was the only reaction.
+    if (reactions.length <= 1) sheetRef.current?.dismiss()
+  }
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -151,7 +183,7 @@ export function ReactionDetailsSheet({
                 selectedFilter === ALL_FILTER ? 'font-semibold text-brand' : 'text-text-secondary'
               }`}
             >
-              All {data?.total ?? 0}
+              All {total}
             </Text>
           </TouchableOpacity>
 
@@ -225,9 +257,10 @@ export function ReactionDetailsSheet({
             {visibleReactions.map((reaction) => {
               const label = getActorLabel(reaction, currentUserId)
               const picture = reaction.user?.picture?.trim()
+              const isOwn = reaction.userId === currentUserId
 
-              return (
-                <View key={reaction.userId} className="flex-row items-center py-2.5">
+              const row = (
+                <View className="flex-row items-center py-2.5">
                   {picture ? (
                     <Image
                       source={{ uri: picture }}
@@ -241,14 +274,32 @@ export function ReactionDetailsSheet({
                     </View>
                   )}
 
-                  <Text
-                    className="ml-3 min-w-0 flex-1 text-[15px] font-medium text-text-primary"
-                    numberOfLines={1}
-                  >
-                    {label}
-                  </Text>
+                  <View className="ml-3 min-w-0 flex-1">
+                    <Text className="text-[15px] font-medium text-text-primary" numberOfLines={1}>
+                      {label}
+                    </Text>
+                    {isOwn ? (
+                      <Text className="font-sans mt-0.5 text-xs text-text-secondary">
+                        Tap to remove
+                      </Text>
+                    ) : null}
+                  </View>
                   <Text className="ml-3 text-xl">{reaction.emoji}</Text>
                 </View>
+              )
+
+              if (!isOwn) return <View key={reaction.userId}>{row}</View>
+
+              return (
+                <TouchableOpacity
+                  key={reaction.userId}
+                  activeOpacity={0.6}
+                  onPress={handleRemoveOwnReaction}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove your ${reaction.emoji} reaction`}
+                >
+                  {row}
+                </TouchableOpacity>
               )
             })}
           </BottomSheetScrollView>

@@ -9,7 +9,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -47,11 +46,9 @@ import { MessageBubbleContent } from '../MessageBubbleContent'
 import {
   ACTION_ROW_H,
   EDGE_MARGIN,
-  EXTENDED_EMOJIS,
   GAP,
   MENU_MAX_W,
   MENU_MIN_W,
-  PICKER_SPRING,
   QUICK_REACTIONS,
   REACTION_BAR_H,
   SAFE_VERTICAL,
@@ -59,6 +56,7 @@ import {
   type MessageContextActionConfig,
   type MessageContextMenuTokens,
 } from './constants'
+import { EmojiReactionPicker, type EmojiReactionPickerHandle } from './EmojiReactionPicker'
 import { getAvailableMessageActions, getCurrentUserReaction, isMessageRecalled } from './helpers'
 
 import type { Message } from '../../../types/conversation.types'
@@ -303,21 +301,19 @@ function MessageContextMenuInner({
 
   const menuProgress = useSharedValue(0)
   const toolbarProgress = useSharedValue(0)
-  const pickerTranslateY = useSharedValue(screenH)
+  const pickerRef = useRef<EmojiReactionPickerHandle>(null)
 
   React.useEffect(() => {
     if (visible) {
       setIsPickerExpanded(false)
-      pickerTranslateY.value = screenH
       menuProgress.value = withSpring(1, MENU_SPRING)
       toolbarProgress.value = 0
       toolbarProgress.value = withDelay(TOOLBAR_ENTER_DELAY_MS, withSpring(1, MENU_SPRING))
     } else {
       menuProgress.value = withTiming(0, { duration: 120, easing: MENU_EXIT_EASING })
       toolbarProgress.value = withTiming(0, { duration: 120, easing: MENU_EXIT_EASING })
-      pickerTranslateY.value = withTiming(screenH, { duration: 150, easing: MENU_EXIT_EASING })
     }
-  }, [menuProgress, pickerTranslateY, screenH, toolbarProgress, visible])
+  }, [menuProgress, toolbarProgress, visible])
 
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: interpolate(menuProgress.value, [0, 1], [0, 1]),
@@ -345,13 +341,8 @@ function MessageContextMenuInner({
 
   const close = () => {
     if (isPickerExpanded) {
-      pickerTranslateY.value = withTiming(
-        screenH,
-        { duration: 150, easing: MENU_EXIT_EASING },
-        () => {
-          scheduleOnRN(onClose)
-        },
-      )
+      // The sheet reports back through onClosed once its exit animation ends.
+      pickerRef.current?.close()
     } else {
       toolbarProgress.value = withTiming(0, { duration: 120, easing: MENU_EXIT_EASING })
       menuProgress.value = withTiming(0, { duration: 120, easing: MENU_EXIT_EASING }, () => {
@@ -364,7 +355,6 @@ function MessageContextMenuInner({
     setIsPickerExpanded(true)
     toolbarProgress.value = withTiming(0, { duration: 150, easing: MENU_EXIT_EASING })
     menuProgress.value = withTiming(0, { duration: 150, easing: MENU_EXIT_EASING })
-    pickerTranslateY.value = withSpring(0, PICKER_SPRING)
   }
 
   const handleCopy = async () => {
@@ -402,7 +392,7 @@ function MessageContextMenuInner({
     })
   }
 
-  const handleReactionPress = (emoji: string) => {
+  const applyReaction = (emoji: string) => {
     if (!message || !user || !conversationId) return
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)
 
@@ -413,12 +403,22 @@ function MessageContextMenuInner({
     } else {
       addReaction.mutate({ messageId: message.id, emoji, conversationId })
     }
+  }
 
+  const handleReactionPress = (emoji: string) => {
+    applyReaction(emoji)
     close()
   }
 
   const isRecalled = isMessageRecalled(message)
   const activeEmoji = getCurrentUserReaction(message, user?.id)
+  // A reaction picked from the full picker takes the last quick slot, so it can
+  // be seen and undone straight from the bar. The slot count never changes,
+  // which keeps the drag-to-select hit areas in getGestureSelection valid.
+  const quickReactions: readonly string[] =
+    activeEmoji && !(QUICK_REACTIONS as readonly string[]).includes(activeEmoji)
+      ? [...QUICK_REACTIONS.slice(0, -1), activeEmoji]
+      : QUICK_REACTIONS
 
   const actionHandlers: Record<ActionItem['id'], () => void> = {
     copy: handleCopy,
@@ -483,7 +483,8 @@ function MessageContextMenuInner({
     if (selection <= GESTURE_SELECTION_NONE) return
 
     if (selection <= QUICK_REACTIONS.length) {
-      handleReactionPress(QUICK_REACTIONS[selection - 1])
+      const emoji = quickReactions[selection - 1]
+      if (emoji) handleReactionPress(emoji)
       return
     }
 
@@ -631,7 +632,7 @@ function MessageContextMenuInner({
             ]}
           >
             <View style={styles.reactionRow}>
-              {QUICK_REACTIONS.map((emoji, index) => (
+              {quickReactions.map((emoji, index) => (
                 <ReactionButton
                   key={emoji}
                   emoji={emoji}
@@ -708,32 +709,16 @@ function MessageContextMenuInner({
         ) : null}
       </Animated.View>
 
-      <Animated.View
-        style={[
-          styles.emojiSheet,
-          {
-            backgroundColor: tokens.surface,
-            transform: [{ translateY: pickerTranslateY }],
-            ...shadowStyle(tokens.shadow),
-          },
-        ]}
-      >
-        <View style={[styles.dragIndicator, { backgroundColor: tokens.divider }]} />
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.extendedEmojiGrid}
-        >
-          {EXTENDED_EMOJIS.map((emoji) => (
-            <ReactionButton
-              key={emoji}
-              emoji={emoji}
-              isActive={activeEmoji === emoji}
-              tokens={tokens}
-              onPress={() => handleReactionPress(emoji)}
-            />
-          ))}
-        </ScrollView>
-      </Animated.View>
+      {isPickerExpanded ? (
+        <EmojiReactionPicker
+          ref={pickerRef}
+          activeEmoji={activeEmoji}
+          tokens={tokens}
+          isDark={theme.dark}
+          onSelect={applyReaction}
+          onClosed={onClose}
+        />
+      ) : null}
     </Modal>
   )
 }
@@ -797,14 +782,20 @@ function ReactionButton({
       <AnimatedPressable
         onPress={handlePress}
         accessibilityRole="button"
-        accessibilityLabel={`React with ${emoji}`}
+        accessibilityLabel={isActive ? `Remove ${emoji} reaction` : `React with ${emoji}`}
+        accessibilityState={{ selected: isActive }}
         hitSlop={4}
-        style={[styles.reactionButton, animatedStyle]}
+        style={[
+          styles.reactionButton,
+          isActive && {
+            backgroundColor: tokens.accentSoft,
+            borderColor: tokens.accent,
+            borderWidth: 1.5,
+          },
+          animatedStyle,
+        ]}
       >
         <Text style={styles.reactionEmoji}>{emoji}</Text>
-        {isActive ? (
-          <View style={[styles.reactionActiveDot, { backgroundColor: tokens.textSecondary }]} />
-        ) : null}
       </AnimatedPressable>
     </Animated.View>
   )
@@ -1618,41 +1609,13 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     marginLeft: 60,
   },
-  dragIndicator: {
-    alignSelf: 'center',
-    borderRadius: 2.5,
-    height: 5,
-    marginBottom: 16,
-    width: 36,
-  },
-  emojiSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    bottom: 0,
-    height: '50%',
-    left: 0,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    position: 'absolute',
-    right: 0,
-  },
-  extendedEmojiGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    justifyContent: 'center',
-    paddingBottom: SAFE_VERTICAL,
-  },
+
   focusBubble: {
     borderRadius: radius.lg,
     flex: 1,
     overflow: 'hidden',
   },
-  reactionActiveDot: {
-    borderRadius: 3,
-    height: 4,
-    width: 4,
-  },
+
   reactionBar: {
     justifyContent: 'center',
     overflow: 'visible',
