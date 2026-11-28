@@ -35,15 +35,18 @@ export function useUpdateAvatar() {
           ? 'image/webp'
           : 'image/jpeg'
 
-      const { key, uploadUrl } = await mediaApi.getUploadUrl({ fileType: mimeType })
+      const { key, uploadUrl } = await mediaApi.getAvatarUploadUrl({ fileType: mimeType })
 
       const resp = await fetch(fileUri)
       const blob = await resp.blob()
-      await fetch(uploadUrl, {
+      const uploadResponse = await fetch(uploadUrl, {
         method: 'PUT',
         headers: { 'Content-Type': mimeType },
         body: blob,
       })
+      if (!uploadResponse.ok) {
+        throw new Error(`Avatar upload failed (${uploadResponse.status})`)
+      }
 
       const result = await userApi.updateAvatar({ avatarKey: key })
       return result

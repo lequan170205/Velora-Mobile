@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -413,7 +414,11 @@ export default function ProfileScreen() {
     })
 
     if (!result.canceled && result.assets[0]?.uri) {
-      updateAvatar(result.assets[0].uri)
+      updateAvatar(result.assets[0].uri, {
+        onError: () => {
+          Alert.alert('Could not update photo', 'Please check your connection and try again.')
+        },
+      })
     }
   }, [updateAvatar])
 

@@ -5,12 +5,12 @@ import type { MessageMedia } from '../types/conversation.types'
 import type { ReelUploadUrlRequest, ReelUploadUrlResponse } from '../types/reel.types'
 
 export const mediaApi = {
-  getUploadUrl: async (data: { fileType: 'image/jpeg' | 'image/png' | 'image/webp' }) => {
+  getAvatarUploadUrl: async (data: { fileType: 'image/jpeg' | 'image/png' | 'image/webp' }) => {
     const response = await apiClient.post<{
       uploadUrl: string
       key: string
       expiresIn: number
-    }>('/media/upload-url', data)
+    }>('/media/upload-url', { ...data, purpose: 'avatar' })
     return response.data
   },
   confirmUpload: async (data: { fileKey: string }) => {
