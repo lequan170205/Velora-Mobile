@@ -213,7 +213,12 @@ test('iOS streams HLS directly unless the localhost proxy is explicitly enabled'
   // expo-video's custom-scheme cache loader must stay off for iOS HLS in both modes.
   assert.match(
     playbackCache,
-    /shouldUseNativeReelVideoCaching = \(uri: string\) => !isIosRemoteHlsUri\(uri\)/,
+    /shouldUseNativeReelVideoCaching = \(uri: string\) =>\s*isRemoteUri\(uri\) && !isIosRemoteHlsUri\(uri\)/,
+  )
+  // The same loader breaks file:// playback on iOS, so local clips must never opt into it.
+  assert.match(
+    playbackCache,
+    /const isRemoteUri = \(uri: string\) => \/\^https\?:\\\/\\\/\/i\.test\(uri\)/,
   )
 })
 
@@ -228,7 +233,10 @@ test('warm players follow the network policy ahead and keep a small buffer while
     /pageDistance > 0 \? pageDistance <= warmAheadRadius : -pageDistance <= PRELOAD_RADIUS/,
   )
   assert.match(reelsViewer, /viewportHeight,\s*warmAheadRadius,\s*\],/)
-  assert.match(reelVideo, /WARM_REEL_BUFFER_OPTIONS: VideoBufferOptions = \{[^}]*preferredForwardBufferDuration: 6/)
+  assert.match(
+    reelVideo,
+    /WARM_REEL_BUFFER_OPTIONS: VideoBufferOptions = \{[^}]*preferredForwardBufferDuration: 6/,
+  )
   assert.match(
     reelVideo,
     /player\.bufferOptions = shouldPlay \? REEL_BUFFER_OPTIONS : WARM_REEL_BUFFER_OPTIONS/,

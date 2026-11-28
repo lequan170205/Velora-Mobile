@@ -23,9 +23,15 @@ export const initializeReelPlaybackVideoCache = () =>
 export const getReelPlaybackVideoUri = (uri: string) =>
   shouldUseHlsProxy(uri) ? convertUrl(uri) : uri
 
+const isRemoteUri = (uri: string) => /^https?:\/\//i.test(uri)
+
 // expo-video's own iOS cache wraps the URL in a custom-scheme resource loader that only supports
-// progressive files, so it must stay off for HLS whether or not the proxy is in use.
-export const shouldUseNativeReelVideoCaching = (uri: string) => !isIosRemoteHlsUri(uri)
+// progressive files, so it must stay off for HLS whether or not the proxy is in use. That loader
+// also expects HTTP responses: expo-video 3.0 still enables it for file:// URIs (its canCache check
+// only logs), so local clips (creator preview, just-published reel, offline copies) never play on
+// iOS unless caching is limited to remote URLs.
+export const shouldUseNativeReelVideoCaching = (uri: string) =>
+  isRemoteUri(uri) && !isIosRemoteHlsUri(uri)
 
 export const clearReelPlaybackVideoCache = () => {
   if (Platform.OS !== 'ios') {
