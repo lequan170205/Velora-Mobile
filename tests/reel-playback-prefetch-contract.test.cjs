@@ -196,6 +196,14 @@ test('feed players recover from stalls the coordinator cannot see', () => {
   assert.match(reelVideo, /reloading player stuck buffering/)
 })
 
+test('sped-up reels keep their pitch on every platform', () => {
+  // expo-video defaults preservesPitch to false on Android, which made 2x reels sound high-pitched.
+  const reelVideo = read('src/components/reels/ReelVideo.tsx')
+  assert.match(reelVideo, /videoPlayer\.preservesPitch = true\s*\n\s*videoPlayer\.playbackRate = playbackRate/)
+  assert.match(reelVideo, /player\.preservesPitch = true\s*\n\s*player\.playbackRate = playbackRate/)
+  assert.match(reelVideo, /shouldCorrectPitch/)
+})
+
 test('iOS streams HLS directly unless the localhost proxy is explicitly enabled', () => {
   const playbackCache = read('src/lib/reelPlaybackVideoCache.ts')
   assert.match(

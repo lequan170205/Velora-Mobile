@@ -86,6 +86,7 @@ interface ExpoVideoModule {
       currentTime: number
       duration: number
       playbackRate: number
+      preservesPitch: boolean
       timeUpdateEventInterval: number
       seekBy?: (seconds: number) => void
       play: () => void
@@ -99,6 +100,7 @@ interface ExpoVideoModule {
     currentTime: number
     duration: number
     playbackRate: number
+    preservesPitch: boolean
     timeUpdateEventInterval: number
     readonly playing: boolean
     readonly status: string
@@ -347,6 +349,8 @@ const ExpoVideoPlayer = forwardRef<ReelVideoHandle, ReelVideoProps>(function Exp
   const player = useVideoPlayer(videoSource, (videoPlayer) => {
     videoPlayer.loop = loop
     videoPlayer.muted = muted
+    // Android defaults preservesPitch to false, so 2x reels played an octave higher.
+    videoPlayer.preservesPitch = true
     videoPlayer.playbackRate = playbackRate
     videoPlayer.bufferOptions = shouldPlay ? REEL_BUFFER_OPTIONS : WARM_REEL_BUFFER_OPTIONS
     videoPlayer.timeUpdateEventInterval = 0.25
@@ -424,6 +428,7 @@ const ExpoVideoPlayer = forwardRef<ReelVideoHandle, ReelVideoProps>(function Exp
   useEffect(() => {
     player.loop = loop
     player.muted = muted
+    player.preservesPitch = true
     player.playbackRate = playbackRate
     player.bufferOptions = shouldPlay ? REEL_BUFFER_OPTIONS : WARM_REEL_BUFFER_OPTIONS
     player.timeUpdateEventInterval = 0.25
