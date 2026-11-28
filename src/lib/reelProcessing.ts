@@ -175,8 +175,16 @@ export const normalizeReelApiResponse = <T extends Reel>(reel: T): T => {
     ? normalizeTranscriptSegments(reel.transcriptSegments)
     : undefined
 
+  // The feed once served `tags: {}` (a server cache re-encoded [] as {}), and every screen calling
+  // tags.map crashed the app. Keep tags a string array whatever the server sends.
+  const tags: unknown = reel.tags
+  const safeTags = Array.isArray(tags)
+    ? tags.filter((tag): tag is string => typeof tag === 'string')
+    : []
+
   return {
     ...reel,
+    tags: safeTags,
     status: toLegacyProcessingStatus(processing.mediaStatus),
     mediaStatus: processing.mediaStatus,
     indexStatus: processing.indexStatus,

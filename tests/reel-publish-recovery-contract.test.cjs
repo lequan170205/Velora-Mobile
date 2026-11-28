@@ -495,6 +495,20 @@ test('legacy cached original URLs never become validated remote HLS sources', ()
   assert.equal(processing.normalizeReelApiResponse({ ...hls, mediaStatus: 'PENDING' }).streamUrl, '')
 })
 
+test('API reels always carry a string array of tags, even when the server sends {}', () => {
+  // The recommended feed served `tags: {}` from a Redis cache and every app crashed on tags.map.
+  const processing = loadTypeScriptModule('src/lib/reelProcessing.ts', {})
+  const base = { id: 'reel', userId: 'owner', status: 'COMPLETED', mediaStatus: 'COMPLETED',
+    indexStatus: 'COMPLETED', streamUrl: 'https://cdn.example/reels/master.m3u8' }
+  assert.deepEqual(processing.normalizeReelApiResponse({ ...base, tags: {} }).tags, [])
+  assert.deepEqual(processing.normalizeReelApiResponse({ ...base, tags: 'music' }).tags, [])
+  assert.deepEqual(processing.normalizeReelApiResponse({ ...base }).tags, [])
+  assert.deepEqual(
+    processing.normalizeReelApiResponse({ ...base, tags: ['music', 7, null, 'vn'] }).tags,
+    ['music', 'vn'],
+  )
+})
+
 test('source resolver rejects previous Reel local state and original-media cache on initial render', () => {
   const processing = loadTypeScriptModule('src/lib/reelProcessing.ts', {})
   let stateIndex = 0
