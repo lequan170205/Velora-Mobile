@@ -109,7 +109,9 @@ test('translated captions replace the spoken ones, and the spoken ones stay whil
   assert.match(item, /isTranslatedCaptions && translatedCaptions\.data/)
   assert.match(item, /: spokenTranscriptText/)
   assert.match(item, /Translating captions…/)
-  assert.match(item, /Translation unavailable · showing original/)
+  // A failed translation is reported in the playback sheet only, never as a pill on the video.
+  assert.doesNotMatch(item, /Translation unavailable/)
+  assert.match(item, /captionsVisible && \(activeTranscriptText \|\| isTranslatingCaptions\)/)
 })
 
 test('the caption language is chosen in the playback sheet and reaches the feed item', () => {

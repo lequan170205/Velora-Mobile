@@ -176,14 +176,14 @@ test('active reels fetch timed transcript detail and render synchronized caption
   assert.doesNotMatch(reelFeedItem, /segment\.end \+ 0\.12/)
   assert.match(
     reelFeedItem,
-    /\{captionsVisible && \(activeTranscriptText \|\| captionStatus\) \? \(/,
+    /\{captionsVisible && \(activeTranscriptText \|\| isTranslatingCaptions\) \? \(/,
   )
   assert.match(reelFeedItem, /styles\.transcriptOverlay/)
   // The subtitle is laid out in the author column, never positioned from measured heights.
   assert.doesNotMatch(reelFeedItem, /transcriptOverlayBottom|metadataCopyHeight/)
   assert.match(
     reelFeedItem,
-    /className="min-w-0 flex-1 pr-3">[\s\S]{0,400}captionsVisible && \(activeTranscriptText \|\| captionStatus\)/,
+    /className="min-w-0 flex-1 pr-3">[\s\S]{0,400}captionsVisible && \(activeTranscriptText \|\| isTranslatingCaptions\)/,
   )
   assert.match(reelFeedItem, /\{activeTranscriptText\}/)
 })

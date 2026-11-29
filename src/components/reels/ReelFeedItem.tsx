@@ -794,6 +794,9 @@ const ReelFeedItemComponent = function ReelFeedItem({
         : translatedCaptions.isError
           ? 'unavailable'
           : null
+  // A failed translation is only reported in the playback sheet (with Retry); on the video it would
+  // just be noise, so the spoken captions quietly stay instead.
+  const isTranslatingCaptions = captionStatus === 'translating'
   const refetchTranslatedCaptions = translatedCaptions.refetch
   const handleRetryTranslatedCaptions = useCallback(() => {
     void refetchTranslatedCaptions()
@@ -1898,17 +1901,15 @@ const ReelFeedItemComponent = function ReelFeedItem({
               <View className="min-w-0 flex-1 pr-3">
                 {/* Laid out in this column rather than positioned from measured heights, so it always
                     sits right above the series chip or the author row, whatever is below them. */}
-                {captionsVisible && (activeTranscriptText || captionStatus) ? (
+                {captionsVisible && (activeTranscriptText || isTranslatingCaptions) ? (
                   <View pointerEvents="none" style={styles.transcriptOverlay}>
                     <View className="max-w-full self-start rounded-[12px] bg-black/60 px-3 py-2">
-                      {captionStatus ? (
+                      {isTranslatingCaptions ? (
                         <Text
                           accessibilityLiveRegion="polite"
                           className="mb-1 text-left text-xs2 font-medium text-white/70"
                         >
-                          {captionStatus === 'translating'
-                            ? 'Translating captions…'
-                            : 'Translation unavailable · showing original'}
+                          Translating captions…
                         </Text>
                       ) : null}
                       {activeTranscriptText ? (
