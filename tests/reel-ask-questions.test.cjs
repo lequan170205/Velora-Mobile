@@ -44,6 +44,8 @@ test('shares the reel with the bot before sending the question', () => {
   const send = source.indexOf('await conversationApi.sendMessage(')
   assert.ok(share > 0 && send > share, 'reel share must be awaited before the question is sent')
   assert.match(source, /type: 'text'/)
+  // The reply target scopes the answer to this reel, not to reels shared earlier in the chat.
+  assert.match(source, /replyToId: share\.messageId/)
   assert.match(source, /openConversation\(conversationId\)/)
 })
 

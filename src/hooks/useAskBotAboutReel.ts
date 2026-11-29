@@ -28,11 +28,13 @@ export function useAskBotAboutReel() {
   return useMutation({
     mutationFn: async ({ reel, question }: AskBotAboutReelVariables) => {
       const { conversationId, shouldRefreshConversations } = await resolveBotConversation()
-      await shareReel.mutateAsync({ id: reel.id, data: { conversationId }, reel })
+      const share = await shareReel.mutateAsync({ id: reel.id, data: { conversationId }, reel })
       await conversationApi.sendMessage(conversationId, {
         clientMessageId: createClientMessageId(),
         content: question,
         type: 'text',
+        // Without a reply target the bot searches every reel ever shared in this chat.
+        ...(share.messageId ? { replyToId: share.messageId } : {}),
       })
       return { conversationId, shouldRefreshConversations }
     },

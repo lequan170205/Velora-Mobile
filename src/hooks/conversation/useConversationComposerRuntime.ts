@@ -1,6 +1,9 @@
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import { useCallback, useEffect, useMemo } from 'react'
 
+import { queryKeys } from '../../constants/queryKeys'
+import { findReferencedReelMessage } from '../../lib/ai/botReelReference'
 import { createTypingEmitter } from '../../lib/typingPresence'
 import { useChatStore } from '../../stores/chatStore'
 import { useChatMediaUploads } from '../useChatMediaUploads'
@@ -55,6 +58,7 @@ export const useConversationComposerRuntime = ({
     state.replyToMessage?.conversationId === conversationId ? state.replyToMessage : null,
   )
   const setReplyToMessage = useChatStore((state) => state.setReplyToMessage)
+  const queryClient = useQueryClient()
   const { mutate: sendMessage } = useSendMessage(conversationId)
   const { enqueueMediaAssets } = useChatMediaUploads(conversationId)
   const { mutate: recallMessage } = useRecallMessage(conversationId)
@@ -138,15 +142,28 @@ export const useConversationComposerRuntime = ({
 
       prepareOwnSendBottomFollow()
 
+      const target =
+        replyTo ??
+        (useChatStore.getState().botConversationIds.has(conversationId)
+          ? findReferencedReelMessage(
+              text,
+              queryClient
+                .getQueryData<InfiniteData<Message[]>>(
+                  queryKeys.conversations.messages(conversationId),
+                )
+                ?.pages.flat() ?? [],
+            )
+          : undefined)
+
       sendMessage({
         content: text,
-        ...(replyTo?.id ? { replyToId: replyTo.id } : {}),
-        ...(replyTo ? { replyToMessage: replyTo } : {}),
+        ...(target?.id ? { replyToId: target.id } : {}),
+        ...(target ? { replyToMessage: target } : {}),
       })
 
       typingEmitter.stop()
     },
-    [sendMessage, timelineActionsRef, typingEmitter],
+    [conversationId, queryClient, sendMessage, timelineActionsRef, typingEmitter],
   )
 
   const handleSendSuggestedQuery = useCallback(
