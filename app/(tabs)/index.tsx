@@ -52,6 +52,7 @@ import {
   getHeaderAction,
   getInboxEmptyVariant,
 } from '../../src/lib/inboxHome'
+import { useNetworkStatus } from '../../src/providers/NetworkProvider'
 import { useSocket } from '../../src/providers/SocketProvider'
 import { useAuthStore } from '../../src/stores/authStore'
 import { useChatStore } from '../../src/stores/chatStore'
@@ -161,6 +162,7 @@ export default function ConversationsScreen() {
     loadMore: loadMoreConversations,
   } = useConversationsPaging(conversations)
   const { isConnected, requestPresence } = useSocket()
+  const { isNetworkResolved, isOnline } = useNetworkStatus()
   const { openConversation, prefetchConversation, runConversationEntry } =
     useConversationNavigation()
   const currentUser = useAuthStore((state) => state.user)
@@ -513,7 +515,9 @@ export default function ConversationsScreen() {
   // and `isLoading` is false. Keep the skeleton up instead of claiming the inbox is empty.
   const isWaitingForFirstFetch = conversations === undefined && !isError && fetchStatus === 'paused'
 
-  if (isLoading || isWaitingForFirstFetch) {
+  const isOfflineWithoutInbox = isWaitingForFirstFetch && isNetworkResolved && !isOnline
+
+  if (isLoading || (isWaitingForFirstFetch && !isOfflineWithoutInbox)) {
     return (
       <SafeAreaView className="flex-1 bg-bg-primary" edges={['top']}>
         <HomeHeader {...headerProps} topInset={0} />
@@ -522,7 +526,7 @@ export default function ConversationsScreen() {
     )
   }
 
-  if (isError) {
+  if (isError || isOfflineWithoutInbox) {
     return (
       <SafeAreaView className="flex-1 bg-bg-primary" edges={['top']}>
         <HomeHeader {...headerProps} topInset={0} />
@@ -531,7 +535,7 @@ export default function ConversationsScreen() {
             <MaterialIcons name="cloud-off" size={22} color={colors.brand.primary} />
           </View>
           <AppText className="mt-4 text-center font-heading text-lg text-text-primary">
-            We couldn&apos;t load your conversations
+            {isOfflineWithoutInbox ? 'You’re offline' : 'We couldn’t load your conversations'}
           </AppText>
           <AppText className="font-sans mt-1.5 text-center text-base2 text-text-secondary">
             Check your connection and try again.

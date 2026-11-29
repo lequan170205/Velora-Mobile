@@ -38,10 +38,12 @@ test('call history keeps the duration outside the truncating label', () => {
   assert.match(calls, /flex-shrink-0[^>]*>\s*\{` · \$\{presentation\.detail\}`\}/)
 })
 
-test('inbox keeps the skeleton while the first conversations fetch is paused offline', () => {
+test('inbox never claims to be empty while the first conversations fetch is paused', () => {
   const inbox = read('app/(tabs)/index.tsx')
   assert.match(inbox, /fetchStatus === 'paused'/)
-  assert.match(inbox, /if \(isLoading \|\| isWaitingForFirstFetch\)/)
+  assert.match(inbox, /if \(isLoading \|\| \(isWaitingForFirstFetch && !isOfflineWithoutInbox\)\)/)
+  // Once the phone is known to be offline, say so instead of loading forever.
+  assert.match(inbox, /if \(isError \|\| isOfflineWithoutInbox\)/)
 })
 
 test('replying to your own message reads "You replied to yourself"', () => {
