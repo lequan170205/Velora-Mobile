@@ -83,6 +83,25 @@ export const getCreatorPreviewContentFit = (
   asset: Pick<StoredAsset, 'width' | 'height'> | null,
 ): ReelContentFit => (getCreatorVideoOrientation(asset) === 'PORTRAIT' ? 'cover' : 'contain')
 
+/**
+ * A just-published reel has no shape from the server yet, so the phone's own copy
+ * supplies it. Without this a landscape clip is cropped to fill a portrait screen.
+ */
+export const withLocalSourceShape = <T extends { sourceOrientation?: CreatorVideoOrientation }>(
+  reel: T,
+  width?: number,
+  height?: number,
+): T & { sourceAspectRatio?: number } => {
+  if (reel.sourceOrientation) return reel
+  const orientation = getCreatorVideoOrientation({ width: width ?? 0, height: height ?? 0 })
+  if (!orientation) return reel
+  return {
+    ...reel,
+    sourceOrientation: orientation,
+    sourceAspectRatio: Number(width) / Number(height),
+  }
+}
+
 export const getOrientationMessage = (asset: StoredAsset | null) => {
   const orientation = getCreatorVideoOrientation(asset)
 

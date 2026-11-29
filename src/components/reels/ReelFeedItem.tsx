@@ -51,6 +51,7 @@ import {
 } from '../../lib/localReelPlayback'
 import { promptReport } from '../../lib/moderation/promptReport'
 import { getInitials } from '../../lib/profile'
+import { withLocalSourceShape } from '../../lib/reel-creator'
 import {
   isCurrentReelPlayerCallback,
   queueReelInitialSeek,
@@ -816,30 +817,36 @@ const ReelFeedItemComponent = function ReelFeedItem({
   const processingProgress = normalizeProgress(
     displayReel.progress ?? displayReel.processingProgress,
   )
-  const isFailed = isReelMediaFailed(displayReel) && !offlineVideoSource.isLocalVideoReady
+  // The author's phone copy still plays after the server rejects the upload, so say it failed.
+  const isFailed = isReelMediaFailed(displayReel)
   const shouldAnimateUploadRail =
     typeof processingProgress === 'number' && !isFailed && !hasPlaybackError
   const canManageReel = user?.id === displayReel.userId
   const posterUri =
     offlineVideoSource.posterUri ?? displayReel.thumbnailUrl ?? displayReel.localThumbnailUri
-  const stablePlaybackContentFit = getStablePlaybackContentFit(displayReel)
+  const localPlaybackEdit = displayReel.edit ?? offlineVideoSource.localEdit
+  const shapedReel = withLocalSourceShape(
+    localPlaybackEdit ? { ...displayReel, edit: localPlaybackEdit } : displayReel,
+    offlineVideoSource.localSourceWidth,
+    offlineVideoSource.localSourceHeight,
+  )
+  const stablePlaybackContentFit = getStablePlaybackContentFit(shapedReel)
   const playbackContentFit = stablePlaybackContentFit ?? 'cover'
   const isContainedPlayback = playbackContentFit === 'contain'
   const shouldRenderImmersiveBackground = isContainedPlayback && Boolean(posterUri)
   const containedMediaAspectRatio =
-    typeof displayReel.sourceAspectRatio === 'number' &&
-    Number.isFinite(displayReel.sourceAspectRatio) &&
-    displayReel.sourceAspectRatio > 0
-      ? displayReel.sourceAspectRatio
-      : typeof displayReel.sourceEffectiveWidth === 'number' &&
-          typeof displayReel.sourceEffectiveHeight === 'number' &&
-          displayReel.sourceEffectiveHeight > 0
-        ? displayReel.sourceEffectiveWidth / displayReel.sourceEffectiveHeight
-        : displayReel.sourceOrientation === 'LANDSCAPE'
+    typeof shapedReel.sourceAspectRatio === 'number' &&
+    Number.isFinite(shapedReel.sourceAspectRatio) &&
+    shapedReel.sourceAspectRatio > 0
+      ? shapedReel.sourceAspectRatio
+      : typeof shapedReel.sourceEffectiveWidth === 'number' &&
+          typeof shapedReel.sourceEffectiveHeight === 'number' &&
+          shapedReel.sourceEffectiveHeight > 0
+        ? shapedReel.sourceEffectiveWidth / shapedReel.sourceEffectiveHeight
+        : shapedReel.sourceOrientation === 'LANDSCAPE'
           ? 16 / 9
           : 1
   const shouldShowVideoLayer = isActive || isReady || playbackPosition > 0
-  const localPlaybackEdit = displayReel.edit ?? offlineVideoSource.localEdit
   const isLocalPlaybackSource = resolvedVideoUri === offlineVideoSource.localVideoUri
   useEffect(() => {
     if (!shouldRenderVideo || !isLocalPlaybackSource || !user?.id) return
@@ -1778,12 +1785,13 @@ const ReelFeedItemComponent = function ReelFeedItem({
         ) : null}
 
         {(!playbackState.isPlayable && !offlineVideoSource.isOfflineVideoUnavailable) ||
+        isFailed ||
         hasPlaybackError ? (
           <View
             pointerEvents={isFailed || hasPlaybackError ? 'auto' : 'none'}
             className="absolute inset-0 items-center justify-center px-8"
           >
-            <View className="w-full max-w-[300px] items-center rounded-[28px] bg-black/58 px-6 py-6">
+            <View className="w-full max-w-[300px] items-center rounded-[28px] bg-black/60 px-6 py-6">
               {hasPlaybackError ? (
                 <>
                   <View className="mb-3 h-12 w-12 items-center justify-center rounded-full bg-white/10">
