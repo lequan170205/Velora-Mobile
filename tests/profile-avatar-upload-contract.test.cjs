@@ -18,3 +18,8 @@ test('a failed avatar change tells the user instead of failing silently', () => 
   const profile = read('app/(tabs)/profile.tsx')
   assert.match(profile, /updateAvatar\(result\.assets\[0\]\.uri, \{\s*onError:/)
 })
+
+test('a saved avatar shows at once instead of the stale cached /auth/me picture', () => {
+  const hook = read('src/hooks/useProfile.ts')
+  assert.match(hook, /onSuccess: async \(result\) => \{[\s\S]*?setUser\(\{ \.\.\.current, picture: result\.picture \}\)/)
+})

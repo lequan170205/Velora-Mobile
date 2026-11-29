@@ -21,7 +21,7 @@ export function useUpdateProfile() {
 }
 
 export function useUpdateAvatar() {
-  const { user, hydrateAuth } = useAuthStore()
+  const { user, hydrateAuth, setUser } = useAuthStore()
 
   return useMutation({
     mutationFn: async (fileUri: string) => {
@@ -51,7 +51,14 @@ export function useUpdateAvatar() {
       const result = await userApi.updateAvatar({ avatarKey: key })
       return result
     },
-    onSuccess: async () => {
+    onSuccess: async (result) => {
+      // auth-service caches /auth/me for up to 30s and the avatar route does not evict it,
+      // so a refetch here returns the old picture. Use the URL the update just returned.
+      const current = useAuthStore.getState().user
+      if (result?.picture && current) {
+        setUser({ ...current, picture: result.picture })
+        return
+      }
       await hydrateAuth({ silent: true, fresh: true })
     },
   })
