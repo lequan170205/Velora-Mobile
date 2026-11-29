@@ -49,12 +49,10 @@ import { ComposerSendButton } from '../chat/ComposerSendButton'
 import type { SharedValue } from 'react-native-reanimated'
 
 // Fractions of the screen the sheet covers: resting, and while the keyboard is up.
+// The resting height grows up to the max when the video above it is short.
 export const COMMENTS_SHEET_RESTING_SNAP = 0.62
+export const COMMENTS_SHEET_MAX_RESTING_SNAP = 0.78
 export const COMMENTS_SHEET_TYPING_SNAP = 0.92
-const SNAP_POINTS = [
-  `${COMMENTS_SHEET_RESTING_SNAP * 100}%`,
-  `${COMMENTS_SHEET_TYPING_SNAP * 100}%`,
-]
 const TYPING_PADDING = 8
 const SHEET_HANDLE_HEIGHT = 30
 
@@ -360,6 +358,7 @@ type ReelCommentsSheetProps = {
   details: ReelCommentsDetails
   // Lets the reel behind the sheet follow it as it moves.
   animatedPosition?: SharedValue<number>
+  restingSnap?: number
   onCommentCountChange: (count: number) => void
   // Reports the sheet's real state (presented / fully dismissed), however it changed.
   onOpenChange: (open: boolean) => void
@@ -448,6 +447,7 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
       reelOwnerId,
       details,
       animatedPosition,
+      restingSnap = COMMENTS_SHEET_RESTING_SNAP,
       onCommentCountChange,
       onOpenChange,
       askQuestions,
@@ -462,6 +462,10 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
 
     const sheetRef = useRef<BottomSheetModal>(null)
     const closeSheetOnBack = useCloseSheetOnBack(sheetRef)
+    const snapPoints = useMemo(
+      () => [`${restingSnap * 100}%`, `${COMMENTS_SHEET_TYPING_SNAP * 100}%`],
+      [restingSnap],
+    )
     const scrollRef = useRef<React.ComponentRef<typeof BottomSheetScrollView>>(null)
     const inputRef = useRef<React.ComponentRef<typeof BottomSheetTextInput>>(null)
     const scope = useMemo(() => commentScope(viewerId), [viewerId])
@@ -630,7 +634,7 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
       <BottomSheetModal
         ref={sheetRef}
         onChange={closeSheetOnBack}
-        snapPoints={SNAP_POINTS}
+        snapPoints={snapPoints}
         enableDynamicSizing={false}
         enablePanDownToClose
         {...(animatedPosition ? { animatedPosition } : {})}

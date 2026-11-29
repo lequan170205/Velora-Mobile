@@ -10,7 +10,22 @@ const compiled = ts.transpileModule(read('src/lib/reelCommentsStage.ts'), {
 }).outputText
 const loaded = { exports: {} }
 new Function('module', 'exports', compiled)(loaded, loaded.exports)
-const { getReelCommentsStageLayout } = loaded.exports
+const { getReelCommentsRestingSnap, getReelCommentsStageLayout } = loaded.exports
+
+const limits = { windowHeight: 900, topInset: 48, minSnap: 0.62, maxSnap: 0.78 }
+
+test('the sheet rises to just under a landscape video and stays put for a tall one', () => {
+  const snap = getReelCommentsRestingSnap({ ...limits, mediaHeight: 190 })
+  const sheetTop = 900 * (1 - snap)
+  assert.equal(Math.round(sheetTop - (48 + 8 + 190)), 12)
+  assert.equal(
+    getReelCommentsStageLayout({ stageHeight: 800, mediaHeight: 190, sheetTop, topInset: 48 })
+      .scale,
+    1,
+  )
+  assert.equal(getReelCommentsRestingSnap({ ...limits, mediaHeight: 800 }), 0.62)
+  assert.equal(getReelCommentsRestingSnap({ ...limits, mediaHeight: 20 }), 0.78)
+})
 
 const screen = { stageHeight: 800, sheetTop: 340, topInset: 40 }
 const pictureTop = (mediaHeight, { scale, shift }) =>

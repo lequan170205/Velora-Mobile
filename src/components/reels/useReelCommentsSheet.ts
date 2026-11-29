@@ -8,9 +8,10 @@ import {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { getReelCommentsStageLayout } from '../../lib/reelCommentsStage'
+import { getReelCommentsRestingSnap, getReelCommentsStageLayout } from '../../lib/reelCommentsStage'
 
 import {
+  COMMENTS_SHEET_MAX_RESTING_SNAP,
   COMMENTS_SHEET_RESTING_SNAP,
   COMMENTS_SHEET_TYPING_SNAP,
   type ReelCommentsSheetHandle,
@@ -48,9 +49,12 @@ export function useReelCommentsSheet({
   const position = useSharedValue(windowHeight)
   const active = useSharedValue(0)
   const mediaHeight = useSharedValue(height)
+  // The same height as state, because the sheet's snap points are React props.
+  const [pictureHeight, setPictureHeight] = useState(height)
   const setMediaHeight = useCallback(
     (value: number) => {
       mediaHeight.value = value
+      setPictureHeight(value)
     },
     [mediaHeight],
   )
@@ -80,7 +84,14 @@ export function useReelCommentsSheet({
     return () => onOpenChange?.(false)
   }, [active, isOpen, onOpenChange])
 
-  const restingTop = windowHeight * (1 - COMMENTS_SHEET_RESTING_SNAP)
+  const restingSnap = getReelCommentsRestingSnap({
+    windowHeight,
+    mediaHeight: pictureHeight,
+    topInset: insets.top,
+    minSnap: COMMENTS_SHEET_RESTING_SNAP,
+    maxSnap: COMMENTS_SHEET_MAX_RESTING_SNAP,
+  })
+  const restingTop = windowHeight * (1 - restingSnap)
   const typingTop = windowHeight * (1 - COMMENTS_SHEET_TYPING_SNAP)
   const stageStyle = useAnimatedStyle(() => {
     const progress =
@@ -120,6 +131,11 @@ export function useReelCommentsSheet({
     setMediaHeight,
     stageStyle,
     overlayStyle,
-    sheetProps: { ref: sheetRef, animatedPosition: position, onOpenChange: handleOpenChange },
+    sheetProps: {
+      ref: sheetRef,
+      animatedPosition: position,
+      restingSnap,
+      onOpenChange: handleOpenChange,
+    },
   }
 }
