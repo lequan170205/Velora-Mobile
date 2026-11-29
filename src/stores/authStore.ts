@@ -2,6 +2,7 @@ import { isAxiosError } from 'axios'
 import { create } from 'zustand'
 
 import { authApi } from '../api/auth.api'
+import { cachedUserSession } from '../lib/auth/cachedUserSession'
 import { resumePushTokenRegistration } from '../lib/notifications/pushTokenOperationState'
 
 import type { UserSession } from '../types/user.types'
@@ -53,11 +54,13 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setUser: (user) => {
     invalidateAuthHydration()
+    cachedUserSession.save(user)
     set({ user, isAuthenticated: true, isLoading: false, authHydrationError: null })
   },
 
   clearAuth: () => {
     invalidateAuthHydration()
+    cachedUserSession.clear()
     set({ user: null, isAuthenticated: false, isLoading: false, authHydrationError: null })
   },
 
@@ -91,6 +94,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         if (hydrationVersion !== authHydrationVersion) return
 
         if (!hasSession) {
+          cachedUserSession.clear()
           settle({ user: null, isAuthenticated: false, isLoading: false, authHydrationError: null })
           return
         }
@@ -101,6 +105,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         await resumePushTokenRegistration()
         if (hydrationVersion !== authHydrationVersion) return
 
+        cachedUserSession.save(data)
         settle({ user: data, isAuthenticated: true, isLoading: false, authHydrationError: null })
       } catch (error) {
         if (hydrationVersion !== authHydrationVersion) return
@@ -108,6 +113,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         const hydrationError = getAuthHydrationError(error)
 
         if (hydrationError === 'unauthorized') {
+          cachedUserSession.clear()
           settle({
             user: null,
             isAuthenticated: false,
@@ -117,12 +123,19 @@ export const useAuthStore = create<AuthState>((set) => ({
           return
         }
 
-        settle((state) => ({
-          user: state.user,
-          isAuthenticated: state.isAuthenticated,
-          isLoading: false,
-          authHydrationError: hydrationError,
-        }))
+        // A cold start without a connection has a stored session but no user yet.
+        const cachedUser = await cachedUserSession.load()
+        if (hydrationVersion !== authHydrationVersion) return
+
+        settle((state) => {
+          const user = state.user ?? cachedUser
+          return {
+            user,
+            isAuthenticated: state.isAuthenticated || Boolean(user),
+            isLoading: false,
+            authHydrationError: hydrationError,
+          }
+        })
       }
     })()
 

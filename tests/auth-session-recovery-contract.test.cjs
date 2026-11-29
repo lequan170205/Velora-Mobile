@@ -97,6 +97,7 @@ const loadAuthStore = ({
   me,
   resumePushTokenRegistration,
   onSet = () => undefined,
+  cachedUserSession = { load: async () => null, save: () => {}, clear: () => {} },
 }) => {
   let state
   const create = (initializer) => {
@@ -129,6 +130,7 @@ const loadAuthStore = ({
       }
       if (specifier === 'zustand') return { create }
       if (specifier === '../api/auth.api') return { authApi: { restoreSession, me } }
+      if (specifier === '../lib/auth/cachedUserSession') return { cachedUserSession }
       if (specifier === '../lib/notifications/pushTokenOperationState') {
         return { resumePushTokenRegistration }
       }
@@ -458,6 +460,54 @@ test('network failure while restoring a cold-start session remains recoverable',
   assert.equal(authStore.getState().isAuthenticated, false)
   assert.equal(authStore.getState().authHydrationError, 'network')
   assert.equal(authStore.getState().isLoading, false)
+})
+
+test('an offline cold start opens the app with the last confirmed profile', async () => {
+  const cached = { id: 'cached-user', username: 'cached' }
+  const authStore = loadAuthStore({
+    restoreSession: async () => {
+      throw Object.assign(new Error('offline'), { isAxiosError: true })
+    },
+    me: async () => {
+      throw new Error('me should not run')
+    },
+    resumePushTokenRegistration: async () => undefined,
+    cachedUserSession: { load: async () => cached, save: () => {}, clear: () => {} },
+  })
+
+  await authStore.getState().hydrateAuth()
+
+  assert.deepEqual(authStore.getState().user, cached)
+  assert.equal(authStore.getState().isAuthenticated, true)
+  // Stays 'network' so the session is checked again once the phone is back online.
+  assert.equal(authStore.getState().authHydrationError, 'network')
+})
+
+test('a revoked or missing session forgets the cached profile', async () => {
+  for (const restoreSession of [
+    async () => false,
+    async () => {
+      throw Object.assign(new Error('revoked'), { isAxiosError: true, response: { status: 401 } })
+    },
+  ]) {
+    let cleared = 0
+    const authStore = loadAuthStore({
+      restoreSession,
+      me: async () => undefined,
+      resumePushTokenRegistration: async () => undefined,
+      cachedUserSession: {
+        load: async () => ({ id: 'stale' }),
+        save: () => {},
+        clear: () => (cleared += 1),
+      },
+    })
+
+    await authStore.getState().hydrateAuth()
+
+    assert.equal(cleared, 1)
+    assert.equal(authStore.getState().user, null)
+    assert.equal(authStore.getState().isAuthenticated, false)
+  }
 })
 
 test('cold start without a stored refresh token resolves to logged out state', async () => {
