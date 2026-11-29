@@ -2,9 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { conversationApi } from '../api/conversation.api'
 import { queryKeys } from '../constants/queryKeys'
+import { hasAiDataConsent } from '../lib/ai/aiDataConsent'
 import { createClientMessageId } from '../lib/clientMessageId'
+import { useAuthStore } from '../stores/authStore'
 import { useChatStore } from '../stores/chatStore'
 
+import { requestAiDataConsent } from './useAiDataConsentGate'
 import { useResolveBotConversation } from './useBotChat'
 import { useConversationNavigation } from './useConversationNavigation'
 import { ensureConversationInCache } from './useConversations'
@@ -27,6 +30,11 @@ export function useAskBotAboutReel() {
 
   return useMutation({
     mutationFn: async ({ reel, question }: AskBotAboutReelVariables) => {
+      // The chat screen asks too, but by then this question would already be with the provider.
+      const userId = useAuthStore.getState().user?.id
+      if (!userId) throw new Error('Sign in to ask Velora AI.')
+      if (!(await hasAiDataConsent(userId)) && !(await requestAiDataConsent(userId))) return null
+
       const { conversationId, shouldRefreshConversations } = await resolveBotConversation()
       const share = await shareReel.mutateAsync({ id: reel.id, data: { conversationId }, reel })
       await conversationApi.sendMessage(conversationId, {
@@ -38,7 +46,9 @@ export function useAskBotAboutReel() {
       })
       return { conversationId, shouldRefreshConversations }
     },
-    onSuccess: async ({ conversationId, shouldRefreshConversations }) => {
+    onSuccess: async (result) => {
+      if (!result) return
+      const { conversationId, shouldRefreshConversations } = result
       markAsBotConversation(conversationId)
       if (shouldRefreshConversations) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.conversations.all })

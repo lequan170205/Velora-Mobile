@@ -49,6 +49,14 @@ test('shares the reel with the bot before sending the question', () => {
   assert.match(source, /openConversation\(conversationId\)/)
 })
 
+test('asks for AI data consent before anything is shared or sent', () => {
+  const source = read('src/hooks/useAskBotAboutReel.ts')
+  const declined = source.indexOf('!(await requestAiDataConsent(userId))) return null')
+  assert.ok(declined > 0 && declined < source.indexOf('await resolveBotConversation()'))
+  assert.ok(declined < source.indexOf('await shareReel.mutateAsync('))
+  assert.match(source, /if \(!result\) return/)
+})
+
 test('comments sheet shows the questions under the description, above the comments', () => {
   const source = read('src/components/reels/ReelCommentsSheet.tsx')
   const header = source.indexOf('<ReelDetailsHeader details={details} />')
