@@ -24,6 +24,7 @@ import { ChatAvatar } from '../../src/components/chat/ChatAvatar'
 import { SafeTouchableOpacity } from '../../src/components/common/SafeTouchableOpacity'
 import { getDockedTabBarHeight } from '../../src/components/navigation/CustomTabBar'
 import { colors as fixedColors } from '../../src/constants/theme'
+import { useCloseSheetOnBack } from '../../src/hooks/useCloseSheetOnBack'
 import {
   useAcceptFriendRequest,
   useBlockUser,
@@ -286,6 +287,7 @@ export function FriendActionsSheet({
 
   const isActionPending = isBlocking || isRemoving
   const actionsDisabled = isActionPending || isClosing
+  const closeSheetOnBack = useCloseSheetOnBack(resolvedRef, !actionsDisabled)
 
   useEffect(() => {
     if (selectedFriend) {
@@ -360,6 +362,7 @@ export function FriendActionsSheet({
   return (
     <BottomSheetModal
       ref={resolvedRef}
+      onChange={closeSheetOnBack}
       enableDynamicSizing
       enablePanDownToClose={!actionsDisabled}
       backdropComponent={renderBackdrop}

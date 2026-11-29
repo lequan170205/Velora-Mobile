@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useCloseSheetOnBack } from '../../../hooks/useCloseSheetOnBack'
 import { useOwnedReelSeries } from '../../../hooks/useReels'
 import { createThemedStyles, useThemeColors } from '../../../hooks/useThemeColors'
 
@@ -66,6 +67,7 @@ export function ReelSeriesPickerSheet({
   const [newDescription, setNewDescription] = useState('')
   const [newVisibility, setNewVisibility] = useState<ReelVisibility>(initialVisibility)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const closeSheetOnBack = useCloseSheetOnBack(sheetRef, !isSubmitting)
   const { data, isPending, isError, isFetchingNextPage, hasNextPage, fetchNextPage, refetch } =
     useOwnedReelSeries({ limit: 20 })
   const series = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data])
@@ -129,6 +131,7 @@ export function ReelSeriesPickerSheet({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      onChange={closeSheetOnBack}
       enableDynamicSizing
       enablePanDownToClose={!isSubmitting}
       backdropComponent={renderBackdrop}

@@ -20,6 +20,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useCloseSheetOnBack } from '../../hooks/useCloseSheetOnBack'
 import { useConversations } from '../../hooks/useConversations'
 import { useCreateReelShareLink, useShareReel } from '../../hooks/useReels'
 import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
@@ -114,6 +115,7 @@ export function ReelShareSheet({ visible, reel, onClose }: ReelShareSheetProps) 
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
   const sheetRef = useRef<BottomSheetModal | null>(null)
+  const closeSheetOnBack = useCloseSheetOnBack(sheetRef)
   const wasPresentedRef = useRef(false)
   const currentUserId = useAuthStore((state) => state.user?.id)
   const isBotConversation = useChatStore((state) => state.isBotConversation)
@@ -251,6 +253,7 @@ export function ReelShareSheet({ visible, reel, onClose }: ReelShareSheetProps) 
   return (
     <BottomSheetModal
       ref={sheetRef}
+      onChange={closeSheetOnBack}
       enableDynamicSizing
       maxDynamicContentSize={Math.min(windowHeight * 0.82, 720)}
       enablePanDownToClose

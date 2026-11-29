@@ -41,6 +41,7 @@ import {
 } from '../../api/reelComments.api'
 import { queryKeys } from '../../constants/queryKeys'
 import { radius } from '../../constants/theme'
+import { useCloseSheetOnBack } from '../../hooks/useCloseSheetOnBack'
 import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
 import { useAuthStore } from '../../stores/authStore'
 import { ComposerSendButton } from '../chat/ComposerSendButton'
@@ -460,6 +461,7 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
     const styles = useStyles()
 
     const sheetRef = useRef<BottomSheetModal>(null)
+    const closeSheetOnBack = useCloseSheetOnBack(sheetRef)
     const scrollRef = useRef<React.ComponentRef<typeof BottomSheetScrollView>>(null)
     const inputRef = useRef<React.ComponentRef<typeof BottomSheetTextInput>>(null)
     const scope = useMemo(() => commentScope(viewerId), [viewerId])
@@ -627,6 +629,7 @@ export const ReelCommentsSheet = React.forwardRef<ReelCommentsSheetHandle, ReelC
     return (
       <BottomSheetModal
         ref={sheetRef}
+        onChange={closeSheetOnBack}
         snapPoints={SNAP_POINTS}
         enableDynamicSizing={false}
         enablePanDownToClose

@@ -31,6 +31,7 @@ import {
   ReelThumbnailTile,
 } from '../../src/components/reels/ReelThumbnailGrid'
 import { colors as fixedColors } from '../../src/constants/theme'
+import { useCloseSheetOnBack } from '../../src/hooks/useCloseSheetOnBack'
 import { usePublicProfile } from '../../src/hooks/useContacts'
 import { useConversationNavigation } from '../../src/hooks/useConversationNavigation'
 import {
@@ -268,6 +269,7 @@ export default function PublicProfileScreen() {
   } = useFriendshipStatus(profile?.id ?? '')
   const sendFriendRequest = useSendFriendRequest()
   const removeFriend = useRemoveFriend()
+  const closeSheetOnBack = useCloseSheetOnBack(removeSheetRef, !removeFriend.isPending)
   const blockUser = useBlockUser()
   const {
     data: friends = [],
@@ -747,6 +749,7 @@ export default function PublicProfileScreen() {
 
       <BottomSheetModal
         ref={removeSheetRef}
+        onChange={closeSheetOnBack}
         enableDynamicSizing
         enablePanDownToClose={!removeFriend.isPending}
         backdropComponent={renderRemoveSheetBackdrop}

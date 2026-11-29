@@ -14,6 +14,7 @@ import { ChatAvatar } from '../../../src/components/chat/ChatAvatar'
 import { SafeTouchableOpacity } from '../../../src/components/common/SafeTouchableOpacity'
 import { queryKeys } from '../../../src/constants/queryKeys'
 import { removeConversationLocalData } from '../../../src/database/conversationBootstrap'
+import { useCloseSheetOnBack } from '../../../src/hooks/useCloseSheetOnBack'
 import { useFriends } from '../../../src/hooks/useFriends'
 import { useThemeColors } from '../../../src/hooks/useThemeColors'
 import { getGroupLeaveWarning } from '../../../src/lib/call/callPolicies'
@@ -106,6 +107,7 @@ export default function GroupInfoScreen() {
   const [selectedMember, setSelectedMember] = useState<ConversationMember | null>(null)
   const pictureMutationInFlightRef = useRef(false)
   const memberActionsSheetRef = useRef<BottomSheetModal>(null)
+  const closeSheetOnBack = useCloseSheetOnBack(memberActionsSheetRef)
   const pendingMemberActionRef = useRef<(() => void) | null>(null)
 
   const applyConversation = (nextConversation: Conversation) => {
@@ -787,6 +789,7 @@ export default function GroupInfoScreen() {
 
       <BottomSheetModal
         ref={memberActionsSheetRef}
+        onChange={closeSheetOnBack}
         enableDynamicSizing
         enablePanDownToClose
         onDismiss={handleMemberActionsDismiss}

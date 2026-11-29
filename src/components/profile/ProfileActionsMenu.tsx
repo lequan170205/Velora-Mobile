@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useCloseSheetOnBack } from '../../hooks/useCloseSheetOnBack'
 import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
 
 export interface ProfileActionsMenuProps {
@@ -35,6 +36,7 @@ export function ProfileActionsMenu({
   const internalRef = useRef<BottomSheetModal | null>(null)
   const resolvedRef = externalSheetRef ?? internalRef
   const [isClosing, setIsClosing] = useState(false)
+  const closeSheetOnBack = useCloseSheetOnBack(resolvedRef, !isClosing)
   const pendingActionRef = useRef<(() => void) | null>(null)
 
   const wasPresentedRef = useRef(false)
@@ -86,6 +88,7 @@ export function ProfileActionsMenu({
   return (
     <BottomSheetModal
       ref={resolvedRef}
+      onChange={closeSheetOnBack}
       enableDynamicSizing
       enablePanDownToClose={!isClosing}
       backdropComponent={renderBackdrop}

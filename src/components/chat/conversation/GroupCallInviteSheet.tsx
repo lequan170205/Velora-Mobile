@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { conversationApi } from '../../../api/conversation.api'
 import { queryKeys } from '../../../constants/queryKeys'
+import { useCloseSheetOnBack } from '../../../hooks/useCloseSheetOnBack'
 import { useThemeColors } from '../../../hooks/useThemeColors'
 import { AppPressable, AppText } from '../../base'
 import { ChatAvatar } from '../ChatAvatar'
@@ -34,6 +35,7 @@ export function GroupCallInviteSheet({
   const colors = useThemeColors()
 
   const sheetRef = useRef<BottomSheetModal>(null)
+  const closeSheetOnBack = useCloseSheetOnBack(sheetRef)
   const insets = useSafeAreaInsets()
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const {
@@ -71,6 +73,7 @@ export function GroupCallInviteSheet({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      onChange={closeSheetOnBack}
       enableDynamicSizing
       enablePanDownToClose
       onDismiss={onClose}

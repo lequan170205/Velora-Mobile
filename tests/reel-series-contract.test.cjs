@@ -332,7 +332,8 @@ test('episode selection waits for sheet dismissal without blocking future opens'
   )
   assert.match(seriesScreen, /enableContentPanningGesture=\{false\}/)
   assert.match(seriesScreen, /enablePanDownToClose\s/)
-  assert.match(seriesScreen, /onChange=\{setEpisodeSheetIndex\}/)
+  assert.match(seriesScreen, /onChange=\{handleEpisodeSheetChange\}/)
+  assert.match(seriesScreen, /setEpisodeSheetIndex\(index\)\s*closeSheetOnBack\(index\)/)
   assert.match(
     seriesScreen,
     /const collapsedSheetScrollBuffer = episodeSheetIndex === 0 \? windowHeight \* 0\.3 : 0/,

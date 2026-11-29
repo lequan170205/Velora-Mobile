@@ -11,6 +11,7 @@ import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { conversationApi } from '../../api/conversation.api'
+import { useCloseSheetOnBack } from '../../hooks/useCloseSheetOnBack'
 import { useThemeColors } from '../../hooks/useThemeColors'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -61,6 +62,7 @@ export function ReactionDetailsSheet({
   // Hides the viewer's row the moment they remove it, before the refetch lands.
   const [hasRemovedOwnReaction, setHasRemovedOwnReaction] = useState(false)
   const snapPoints = useMemo(() => [INITIAL_SNAP_POINT, EXPANDED_SNAP_POINT], [])
+  const closeSheetOnBack = useCloseSheetOnBack(sheetRef)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['message-reaction-details', messageId],
@@ -151,6 +153,7 @@ export function ReactionDetailsSheet({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      onChange={closeSheetOnBack}
       index={0}
       snapPoints={snapPoints}
       enableDynamicSizing={false}

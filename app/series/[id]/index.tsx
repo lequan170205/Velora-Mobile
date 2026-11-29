@@ -21,6 +21,7 @@ import {
   REELS_TAB_INDEX,
 } from '../../../src/components/navigation/CustomTabBar'
 import { ReelsViewer } from '../../../src/components/reels/ReelsViewer'
+import { useCloseSheetOnBack } from '../../../src/hooks/useCloseSheetOnBack'
 import { useReelSeriesEpisodes } from '../../../src/hooks/useReels'
 import { createThemedStyles, useThemeColors } from '../../../src/hooks/useThemeColors'
 import { useAuthStore } from '../../../src/stores/authStore'
@@ -99,6 +100,14 @@ export default function ReelSeriesScreen() {
   const hasPagerReportedActiveRef = useRef(false)
   const [episodeSheetSession, setEpisodeSheetSession] = useState(0)
   const [episodeSheetIndex, setEpisodeSheetIndex] = useState(0)
+  const closeSheetOnBack = useCloseSheetOnBack(episodesDrawerRef)
+  const handleEpisodeSheetChange = useCallback(
+    (index: number) => {
+      setEpisodeSheetIndex(index)
+      closeSheetOnBack(index)
+    },
+    [closeSheetOnBack],
+  )
   const collapsedSheetScrollBuffer = episodeSheetIndex === 0 ? windowHeight * 0.3 : 0
 
   const initialReelId = useMemo(() => {
@@ -533,7 +542,7 @@ export default function ReelSeriesScreen() {
         enableDynamicSizing={false}
         enableContentPanningGesture={false}
         enablePanDownToClose
-        onChange={setEpisodeSheetIndex}
+        onChange={handleEpisodeSheetChange}
         backdropComponent={renderBackdrop}
         backgroundStyle={styles.sheetBackground}
         handleIndicatorStyle={styles.handleIndicator}
@@ -650,7 +659,7 @@ export default function ReelSeriesScreen() {
                           className="font-sans mt-1 text-xs2 text-text-muted"
                           style={styles.episodeMeta}
                         >
-                          {formatViews(reel.viewCount)} views
+                          {formatViews(reel.viewCount)} {reel.viewCount === 1 ? 'view' : 'views'}
                         </Text>
                       )}
                     </View>

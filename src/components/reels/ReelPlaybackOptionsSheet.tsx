@@ -9,6 +9,7 @@ import React, { useCallback } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useCloseSheetOnBack } from '../../hooks/useCloseSheetOnBack'
 import { createThemedStyles, useThemeColors } from '../../hooks/useThemeColors'
 
 import type { ReelCaptionLanguage, ReelPlaybackSpeed } from '../../lib/reelPlaybackPreferences'
@@ -54,6 +55,7 @@ export function ReelPlaybackOptionsSheet({
 }: ReelPlaybackOptionsSheetProps) {
   const colors = useThemeColors()
   const styles = useStyles()
+  const closeSheetOnBack = useCloseSheetOnBack(sheetRef)
 
   const insets = useSafeAreaInsets()
 
@@ -82,6 +84,7 @@ export function ReelPlaybackOptionsSheet({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      onChange={closeSheetOnBack}
       index={0}
       enableDynamicSizing
       enablePanDownToClose

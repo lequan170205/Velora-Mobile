@@ -20,6 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { lightColors, typography } from '../../../constants/theme'
+import { useCloseSheetOnBack } from '../../../hooks/useCloseSheetOnBack'
 import { useAddReelToSeries, useReelSeriesCandidates } from '../../../hooks/useReels'
 import { createThemedStyles, useThemeColors } from '../../../hooks/useThemeColors'
 
@@ -50,6 +51,7 @@ export function ReelEpisodePickerSheet({
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const closeSheetOnBack = useCloseSheetOnBack(sheetRef, !isSubmitting)
 
   const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useReelSeriesCandidates(seriesId, { limit: 30 }, { enabled: Boolean(seriesId) })
@@ -115,6 +117,7 @@ export function ReelEpisodePickerSheet({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      onChange={closeSheetOnBack}
       snapPoints={snapPoints}
       index={0}
       enableDynamicSizing={false}
