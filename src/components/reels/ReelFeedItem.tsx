@@ -846,6 +846,19 @@ const ReelFeedItemComponent = function ReelFeedItem({
         : shapedReel.sourceOrientation === 'LANDSCAPE'
           ? 16 / 9
           : 1
+  // The server pads renditions to 16:9. Inside a frame of the source's own shape, "cover"
+  // trims only that padding, so a wider recording still spans the screen.
+  const hasKnownMediaAspect = Boolean(
+    shapedReel.sourceAspectRatio ||
+    (shapedReel.sourceEffectiveWidth && shapedReel.sourceEffectiveHeight),
+  )
+  const mediaContentFit: ReelPlaybackContentFit =
+    isContainedPlayback && !hasKnownMediaAspect ? 'contain' : 'cover'
+  const onScreenMediaHeight = isContainedPlayback ? windowWidth / containedMediaAspectRatio : height
+  const setCommentsMediaHeight = comments.setMediaHeight
+  useEffect(() => {
+    setCommentsMediaHeight(onScreenMediaHeight)
+  }, [onScreenMediaHeight, setCommentsMediaHeight])
   const shouldShowVideoLayer = isActive || isReady || playbackPosition > 0
   const isLocalPlaybackSource = resolvedVideoUri === offlineVideoSource.localVideoUri
   useEffect(() => {
@@ -1564,7 +1577,7 @@ const ReelFeedItemComponent = function ReelFeedItem({
             {posterUri ? (
               <Image
                 source={{ uri: posterUri }}
-                contentFit={playbackContentFit}
+                contentFit={mediaContentFit}
                 style={styles.video}
               />
             ) : (
@@ -1600,7 +1613,7 @@ const ReelFeedItemComponent = function ReelFeedItem({
                   playbackRate={effectivePlaybackRate}
                   loop
                   muted={isMuted || !isActive}
-                  contentFit={playbackContentFit}
+                  contentFit={mediaContentFit}
                   disableOrientationAwareContentFit={stablePlaybackContentFit !== null}
                   playbackRange={localPlaybackEdit?.trim}
                   seekRelativeToTrim={Boolean(localPlaybackEdit?.trim)}
@@ -1620,7 +1633,7 @@ const ReelFeedItemComponent = function ReelFeedItem({
                   playbackRate={effectivePlaybackRate}
                   loop
                   muted={isMuted || !isActive}
-                  contentFit={playbackContentFit}
+                  contentFit={mediaContentFit}
                   disableOrientationAwareContentFit={stablePlaybackContentFit !== null}
                   resetOnPause={false}
                   externallyManagedPlayback

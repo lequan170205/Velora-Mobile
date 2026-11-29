@@ -8,6 +8,8 @@ import {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { getReelCommentsStageLayout } from '../../lib/reelCommentsStage'
+
 import {
   COMMENTS_SHEET_RESTING_SNAP,
   COMMENTS_SHEET_TYPING_SNAP,
@@ -20,7 +22,8 @@ import {
  * - `open()` is an imperative command, so a tap always presents the sheet no matter what the
  *   React state says. `isOpen` is only a mirror, reported by the sheet itself through
  *   `onOpenChange`, and is used to suppress competing gestures and chrome while it is up.
- * - `stageStyle` shrinks the video into the space above the sheet; `overlayStyle` fades the
+ * - `stageStyle` fits the video into the space above the sheet (report its on-screen height
+ *   with `setMediaHeight`); `overlayStyle` fades the
  *   reel's own chrome (caption, actions, progress rail). Both follow the sheet's live position.
  *
  * Wire-up: spread `sheetProps` onto <ReelCommentsSheet>, call `open()` from triggers, apply the
@@ -44,6 +47,13 @@ export function useReelCommentsSheet({
   const insets = useSafeAreaInsets()
   const position = useSharedValue(windowHeight)
   const active = useSharedValue(0)
+  const mediaHeight = useSharedValue(height)
+  const setMediaHeight = useCallback(
+    (value: number) => {
+      mediaHeight.value = value
+    },
+    [mediaHeight],
+  )
 
   const handleOpenChange = useCallback((open: boolean) => {
     isOpenRef.current = open
@@ -72,16 +82,16 @@ export function useReelCommentsSheet({
 
   const restingTop = windowHeight * (1 - COMMENTS_SHEET_RESTING_SNAP)
   const typingTop = windowHeight * (1 - COMMENTS_SHEET_TYPING_SNAP)
-  const stageScale = Math.min(
-    1,
-    Math.max(0.3, (restingTop - insets.top - 16) / Math.max(height, 1)),
-  )
-  const stageShift = insets.top + 8 - height / 2 + (stageScale * height) / 2
-
   const stageStyle = useAnimatedStyle(() => {
     const progress =
       active.value *
       interpolate(position.value, [windowHeight, restingTop], [0, 1], Extrapolation.CLAMP)
+    const { scale, shift } = getReelCommentsStageLayout({
+      stageHeight: height,
+      mediaHeight: mediaHeight.value,
+      sheetTop: restingTop,
+      topInset: insets.top,
+    })
     // Fade the reel out when the sheet rises past its resting point (keyboard open).
     const opacity = interpolate(
       position.value,
@@ -91,12 +101,9 @@ export function useReelCommentsSheet({
     )
 
     return {
-      borderRadius: (16 / stageScale) * progress,
+      borderRadius: (16 / scale) * progress,
       opacity: active.value ? opacity : 1,
-      transform: [
-        { translateY: stageShift * progress },
-        { scale: 1 + (stageScale - 1) * progress },
-      ],
+      transform: [{ translateY: shift * progress }, { scale: 1 + (scale - 1) * progress }],
     }
   })
   const overlayStyle = useAnimatedStyle(() => {
@@ -110,6 +117,7 @@ export function useReelCommentsSheet({
   return {
     isOpen,
     open,
+    setMediaHeight,
     stageStyle,
     overlayStyle,
     sheetProps: { ref: sheetRef, animatedPosition: position, onOpenChange: handleOpenChange },

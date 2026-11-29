@@ -57,14 +57,14 @@ test('feed fit follows explicit edit framing before legacy poster detection', ()
   assert.match(reelFeedItem, /reel\.playbackPresentation === 'PORTRAIT_COVER'/)
   assert.match(reelFeedItem, /reel\.edit\?\.framing !== 'fit'/)
   assert.doesNotMatch(reelFeedItem, /sourceLengthClass === 'LONG' \? 'contain' : 'cover'/)
-  assert.match(reelFeedItem, /contentFit=\{playbackContentFit\}/g)
+  assert.match(reelFeedItem, /contentFit=\{mediaContentFit\}/g)
   assert.match(
     reelFeedItem,
     /disableOrientationAwareContentFit=\{stablePlaybackContentFit !== null\}/,
   )
 })
 
-test('contained feed reels keep contain foreground and add a poster immersive background', () => {
+test('contained feed reels keep the source frame and add a poster immersive background', () => {
   assert.match(reelFeedItem, /const isContainedPlayback = playbackContentFit === 'contain'/)
   assert.match(
     reelFeedItem,
@@ -75,7 +75,7 @@ test('contained feed reels keep contain foreground and add a poster immersive ba
     /contentFit="cover"\s+blurRadius=\{24\}\s+style=\{styles\.immersiveBackground\}/,
   )
   assert.match(reelFeedItem, /<View pointerEvents="none" style=\{styles\.immersiveBackgroundDim\}/)
-  assert.match(reelFeedItem, /contentFit=\{playbackContentFit\}/)
+  assert.match(reelFeedItem, /contentFit=\{mediaContentFit\}/)
   assert.match(
     reelFeedItem,
     /styles\.containedMediaFrame, \{ aspectRatio: containedMediaAspectRatio \}/,
