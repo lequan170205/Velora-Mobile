@@ -303,11 +303,9 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   transcriptOverlay: {
-    alignItems: 'flex-start',
-    left: 16,
-    position: 'absolute',
-    right: 16,
-    zIndex: 20,
+    alignSelf: 'flex-start',
+    marginBottom: 10,
+    maxWidth: '100%',
   },
   video: {
     backgroundColor: colors.reel.canvasDark,
@@ -464,10 +462,6 @@ const ReelFeedItemComponent = function ReelFeedItem({
   const [scrubPosition, setScrubPosition] = useState(0)
   const [scrubberWidth, setScrubberWidth] = useState(0)
   const [showActionsMenu, setShowActionsMenu] = useState(false)
-  // Measured separately: the action column is usually taller than the caption, and sizing the
-  // subtitle off the whole row left a gap above the username whenever no series chip showed.
-  const [metadataCopyHeight, setMetadataCopyHeight] = useState(0)
-  const [metadataActions, setMetadataActions] = useState({ height: 0, width: 0 })
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showShareSheet, setShowShareSheet] = useState(false)
   const comments = useReelCommentsSheet({
@@ -813,12 +807,6 @@ const ReelFeedItemComponent = function ReelFeedItem({
   const scrubRailBottom = safeBottomContentInset
   const metadataBottom =
     safeBottomContentInset + (isSeriesPlayback ? 8 : METADATA_GAP_ABOVE_SCRUB_RAIL)
-  const transcriptOffsetAboveMetadata = Math.max(metadataCopyHeight, 52) + 12
-  const transcriptOverlayBottom = metadataBottom + transcriptOffsetAboveMetadata
-  // Sitting just above the caption can put the subtitle beside the comment/share column; keep it
-  // clear of those buttons instead of drawing over them.
-  const transcriptOverlayRight =
-    metadataActions.height > transcriptOffsetAboveMetadata ? 16 + metadataActions.width + 8 : 16
   const timelineLabel = formatPlaybackTime(timelinePosition)
   const timelineChipWidth = TIMELINE_CHIP_WIDTH
   const processingMessage = displayReel.message ?? displayReel.processingMessage
@@ -1899,42 +1887,6 @@ const ReelFeedItemComponent = function ReelFeedItem({
           </View>
         ) : null}
 
-        {captionsVisible && (activeTranscriptText || captionStatus) ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.transcriptOverlay,
-              { bottom: transcriptOverlayBottom, right: transcriptOverlayRight },
-              comments.overlayStyle,
-            ]}
-          >
-            <View className="max-w-full self-start rounded-[12px] bg-black/60 px-3 py-2">
-              {captionStatus ? (
-                <Text
-                  accessibilityLiveRegion="polite"
-                  className="mb-1 text-left text-xs2 font-medium text-white/70"
-                >
-                  {captionStatus === 'translating'
-                    ? 'Translating captions…'
-                    : 'Translation unavailable · showing original'}
-                </Text>
-              ) : null}
-              {activeTranscriptText ? (
-                <Text
-                  className="text-left text-base2 font-medium leading-5 text-white"
-                  style={{
-                    textShadowColor: 'rgba(0, 0, 0, 0.48)',
-                    textShadowOffset: { width: 0, height: 1 },
-                    textShadowRadius: 2,
-                  }}
-                >
-                  {activeTranscriptText}
-                </Text>
-              ) : null}
-            </View>
-          </Animated.View>
-        ) : null}
-
         <Animated.View
           pointerEvents={clearDisplay ? 'none' : 'box-none'}
           className="absolute inset-x-0 z-30"
@@ -1943,12 +1895,38 @@ const ReelFeedItemComponent = function ReelFeedItem({
           {/* Hidden here, not on the animated parent: the comments overlay style always sets its own opacity and wins over a static one. */}
           <View className="px-4" style={clearDisplay ? { opacity: 0 } : undefined}>
             <View className="flex-row items-end">
-              <View
-                className="min-w-0 flex-1 pr-3"
-                onLayout={({ nativeEvent }) => {
-                  setMetadataCopyHeight(nativeEvent.layout.height)
-                }}
-              >
+              <View className="min-w-0 flex-1 pr-3">
+                {/* Laid out in this column rather than positioned from measured heights, so it always
+                    sits right above the series chip or the author row, whatever is below them. */}
+                {captionsVisible && (activeTranscriptText || captionStatus) ? (
+                  <View pointerEvents="none" style={styles.transcriptOverlay}>
+                    <View className="max-w-full self-start rounded-[12px] bg-black/60 px-3 py-2">
+                      {captionStatus ? (
+                        <Text
+                          accessibilityLiveRegion="polite"
+                          className="mb-1 text-left text-xs2 font-medium text-white/70"
+                        >
+                          {captionStatus === 'translating'
+                            ? 'Translating captions…'
+                            : 'Translation unavailable · showing original'}
+                        </Text>
+                      ) : null}
+                      {activeTranscriptText ? (
+                        <Text
+                          className="text-left text-base2 font-medium leading-5 text-white"
+                          style={{
+                            textShadowColor: 'rgba(0, 0, 0, 0.48)',
+                            textShadowOffset: { width: 0, height: 1 },
+                            textShadowRadius: 2,
+                          }}
+                        >
+                          {activeTranscriptText}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : null}
+
                 {displayReel.series && !isSeriesPlayback ? (
                   <TouchableOpacity
                     accessibilityLabel={`Open ${displayReel.series.title}, episode ${displayReel.series.episodeNumber}`}
@@ -2044,17 +2022,7 @@ const ReelFeedItemComponent = function ReelFeedItem({
                 ) : null}
               </View>
 
-              <View
-                className="ml-auto shrink-0 items-center gap-2.5"
-                onLayout={({ nativeEvent }) => {
-                  const { height, width } = nativeEvent.layout
-                  setMetadataActions((current) =>
-                    current.height === height && current.width === width
-                      ? current
-                      : { height, width },
-                  )
-                }}
-              >
+              <View className="ml-auto shrink-0 items-center gap-2.5">
                 {user?.id && !displayReel.id.startsWith(CHAT_SHARED_REEL_FALLBACK_ID_PREFIX) ? (
                   <TouchableOpacity
                     accessibilityLabel="Open comments"

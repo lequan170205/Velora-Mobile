@@ -115,8 +115,6 @@ test('reel feed item keeps playback and scrub contracts while making metadata re
   assert.match(reelFeedItem, /<DeleteReelModal/)
   assert.match(reelFeedItem, /flex-row items-end/)
   assert.match(reelFeedItem, /min-w-0 flex-1 pr-3/)
-  assert.match(reelFeedItem, /left: 16,/)
-  assert.match(reelFeedItem, /right: 16,/)
   assert.match(reelFeedItem, /mb-4 h-11 w-11 items-center justify-center/)
   // Compact caption: one truncated line, with "more" opening the details + comments sheet.
   assert.match(reelFeedItem, /className="min-w-0 shrink text-sm2 text-white"/)
@@ -181,7 +179,12 @@ test('active reels fetch timed transcript detail and render synchronized caption
     /\{captionsVisible && \(activeTranscriptText \|\| captionStatus\) \? \(/,
   )
   assert.match(reelFeedItem, /styles\.transcriptOverlay/)
-  assert.match(reelFeedItem, /transcriptOverlayBottom/)
+  // The subtitle is laid out in the author column, never positioned from measured heights.
+  assert.doesNotMatch(reelFeedItem, /transcriptOverlayBottom|metadataCopyHeight/)
+  assert.match(
+    reelFeedItem,
+    /className="min-w-0 flex-1 pr-3">[\s\S]{0,400}captionsVisible && \(activeTranscriptText \|\| captionStatus\)/,
+  )
   assert.match(reelFeedItem, /\{activeTranscriptText\}/)
 })
 
