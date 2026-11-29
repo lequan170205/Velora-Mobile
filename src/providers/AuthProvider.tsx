@@ -1,7 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useRootNavigationState, useRouter, useSegments } from 'expo-router'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Image, Text, TouchableOpacity, View } from 'react-native'
 
+import { onSessionExpired } from '../api/client'
 import { colors } from '../constants/theme'
 import {
   beginLocalReelPlaybackAuthBoundary,
@@ -75,7 +77,9 @@ export function AuthProvider({
   areFontsReady: boolean
   children: React.ReactNode
 }) {
-  const { authHydrationError, hydrateAuth, isAuthenticated, isLoading, user } = useAuthStore()
+  const { authHydrationError, clearAuth, hydrateAuth, isAuthenticated, isLoading, user } =
+    useAuthStore()
+  const queryClient = useQueryClient()
   const { isNetworkResolved, isOnline } = useNetworkStatus()
   const segments = useSegments()
   const router = useRouter()
@@ -83,6 +87,16 @@ export function AuthProvider({
   const isAuthPending = isLoading || !rootNavigationState?.key
   const [hasAuthLoadingDelayElapsed, setHasAuthLoadingDelayElapsed] = useState(false)
   const previousAuthUserIdRef = useRef<string | null>(null)
+
+  // Without this a revoked session leaves the signed-in screens up with no tokens.
+  useEffect(
+    () =>
+      onSessionExpired(() => {
+        queryClient.clear()
+        clearAuth()
+      }),
+    [clearAuth, queryClient],
+  )
 
   useEffect(() => {
     if (!isAuthPending) {

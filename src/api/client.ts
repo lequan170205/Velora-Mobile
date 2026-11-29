@@ -18,6 +18,15 @@ export const apiClient = axios.create({
 
 let refreshPromise: Promise<MobileAuthTokenPair | null> | null = null
 let isLogoutInProgress = false
+let sessionExpiredHandler: (() => void) | null = null
+
+/** Called after the server rejects the refresh token (ban, revoked or expired session). */
+export const onSessionExpired = (handler: () => void) => {
+  sessionExpiredHandler = handler
+  return () => {
+    if (sessionExpiredHandler === handler) sessionExpiredHandler = null
+  }
+}
 
 const NON_REFRESHABLE_AUTH_ROUTES = new Set([
   '/auth/mobile/login',
@@ -125,6 +134,8 @@ export const refreshAccessToken = () => {
           } catch {
             // Preserve the definitive auth error. The server-side token is already unusable.
           }
+          // clear() advances the generation once; anything further is a newer sign-in.
+          if (authTokenSession.getGeneration() === generation + 1) sessionExpiredHandler?.()
         }
 
         throw error
