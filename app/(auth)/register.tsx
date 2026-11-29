@@ -1,7 +1,14 @@
 import { MaterialIcons } from '@expo/vector-icons'
 import { Link, useRouter } from 'expo-router'
-import { useRef, useState } from 'react'
-import { Keyboard, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import {
+  BackHandler,
+  Keyboard,
+  Text,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  View,
+} from 'react-native'
 import { useKeyboardState } from 'react-native-keyboard-controller'
 import Animated, { FadeInRight, FadeOutLeft, ReduceMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -108,6 +115,17 @@ export default function RegisterScreen() {
   const clearError = () => {
     if (error) setError('')
   }
+
+  // Android Back would leave the screen and drop the form; go to the previous step instead.
+  useEffect(() => {
+    if (step === 0) return undefined
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setError('')
+      setStep((current) => current - 1)
+      return true
+    })
+    return () => subscription.remove()
+  }, [step])
 
   const handleBack = () => {
     if (step === 0) {
