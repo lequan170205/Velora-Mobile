@@ -477,7 +477,9 @@ test('profile and owned-Series screen expose owner Series discovery and creation
   assert.match(profileScreen, /enabled: Boolean\(user\?\.id\) && activeContentTab === 'series'/)
   assert.match(profileScreen, /SeriesHighlight/)
   assert.match(profileScreen, /createSeriesSheetRef\.current\?\.present\(\)/)
-  assert.match(profileScreen, /type ProfileContentTab = 'public' \| 'series' \| 'private'/)
+  assert.match(profileScreen, /type ProfileContentTab = 'public' \| 'friends' \| 'series' \| 'private'/)
+  // Without its own tab a creator cannot find, edit or delete a friends-only reel.
+  assert.match(profileScreen, /label: 'Friends', value: 'friends'/)
   assert.match(profileScreen, /\{ icon: 'grid-on', label: 'Public', value: 'public' \}/)
   assert.match(profileScreen, /\{ icon: 'video-library', label: 'Series', value: 'series' \}/)
   assert.match(profileScreen, /\{ icon: 'lock-outline', label: 'Private', value: 'private' \}/)

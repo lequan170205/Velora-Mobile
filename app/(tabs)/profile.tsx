@@ -49,7 +49,7 @@ const PROFILE_REELS_LIMIT = 24
 // Rows mounted initially / per batch, and the virtualization window in viewports.
 const PROFILE_GRID_INITIAL_ROWS = 6
 const PROFILE_GRID_WINDOW_SIZE = 7
-type ProfileContentTab = 'public' | 'series' | 'private'
+type ProfileContentTab = 'public' | 'friends' | 'series' | 'private'
 type ProfileContentRow =
   { type: 'reels'; items: Reel[] } | { type: 'series'; items: ReelSeriesListItem[] }
 const contentRowKeyExtractor = (row: ProfileContentRow) =>
@@ -113,23 +113,26 @@ function EmptyReelsState({
   visibility: ReelVisibility
 }) {
   const isPrivate = visibility === 'private'
+  const isFriendsOnly = visibility === 'friends'
 
   return (
     <View className="items-center px-5 pb-2 pt-7">
       <View className="h-12 w-12 items-center justify-center rounded-[18px] border border-brand-soft bg-surface-accent">
         <MaterialIcons
-          name={isPrivate ? 'lock-outline' : 'grid-on'}
+          name={isPrivate ? 'lock-outline' : isFriendsOnly ? 'people-outline' : 'grid-on'}
           size={24}
           color={fixedColors.brand.tertiary}
         />
       </View>
       <AppText className="mt-4 text-center font-heading text-lg text-text-primary">
-        {isPrivate ? 'No private reels' : 'No reels yet'}
+        {isPrivate ? 'No private reels' : isFriendsOnly ? 'No friends-only reels' : 'No reels yet'}
       </AppText>
       <AppText className="font-sans mt-1.5 text-center text-base2 leading-5 text-text-secondary">
         {isPrivate
           ? 'Reels you publish with private visibility will only be visible to you.'
-          : 'Capture a moment, add your style, and share your first reel with the Velora community.'}
+          : isFriendsOnly
+            ? 'Reels you publish for friends will only be visible to you and your friends.'
+            : 'Capture a moment, add your style, and share your first reel with the Velora community.'}
       </AppText>
       <AppPressable
         className="mt-5 h-11 items-center justify-center overflow-hidden rounded-full bg-brand px-6"
@@ -703,6 +706,7 @@ export default function ProfileScreen() {
                 {(
                   [
                     { icon: 'grid-on', label: 'Public', value: 'public' },
+                    { icon: 'people-outline', label: 'Friends', value: 'friends' },
                     { icon: 'video-library', label: 'Series', value: 'series' },
                     { icon: 'lock-outline', label: 'Private', value: 'private' },
                   ] as const
@@ -712,7 +716,7 @@ export default function ProfileScreen() {
                   return (
                     <Pressable
                       key={tab.value}
-                      className="h-11 flex-1 flex-row items-center justify-center rounded-full px-3"
+                      className="h-11 flex-1 flex-row items-center justify-center rounded-full px-1"
                       onPress={() => {
                         setActiveContentTab(tab.value)
                         if (tab.value !== 'series') {
@@ -736,7 +740,8 @@ export default function ProfileScreen() {
                         color={isActive ? colors.brand.tertiary : colors.text.warm}
                       />
                       <AppText
-                        className="ml-2 text-sm2 font-semibold"
+                        className="ml-1 text-sm2 font-semibold"
+                        numberOfLines={1}
                         style={{ color: isActive ? colors.brand.tertiary : colors.text.secondary }}
                       >
                         {tab.label}
