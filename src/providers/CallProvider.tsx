@@ -75,6 +75,7 @@ import {
 } from '../lib/call/useCallMediaTransportRuntime'
 import { useCallQualityRuntime } from '../lib/call/useCallQualityRuntime'
 import { useCallRecoveryRuntime } from '../lib/call/useCallRecoveryRuntime'
+import { useCallSendBitrateRuntime } from '../lib/call/useCallSendBitrateRuntime'
 import { useCallSocketRuntime } from '../lib/call/useCallSocketRuntime'
 import {
   useNativeAudioSessionRuntime,
@@ -3105,6 +3106,14 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       clearInterval(interval)
     }
   }, [callId, callPhase, sampleRtcQuality])
+
+  useCallSendBitrateRuntime({
+    callId,
+    callPhase,
+    audioProducerRef,
+    videoProducerRef,
+    telemetrySessionRef,
+  })
 
   useEffect(() => {
     if (isLoading || !isAuthenticated || !currentUserId) {

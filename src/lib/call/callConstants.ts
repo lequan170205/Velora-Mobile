@@ -67,6 +67,28 @@ export const VOICE_OPUS_CODEC_OPTIONS = {
   opusNack: true,
   opusMaxAverageBitrate: 48_000,
 }
+// What this phone sends is lowered when its own uplink is weak. The sample
+// interval is much shorter than the telemetry one above so that voice is
+// protected within a few seconds; recovery is deliberately slower to avoid
+// flapping between the two levels.
+export const SEND_QUALITY_SAMPLE_INTERVAL_MS = 3_000
+export const SEND_QUALITY_DEGRADED_PACKET_LOSS_RATE = 0.05
+export const SEND_QUALITY_HEALTHY_PACKET_LOSS_RATE = 0.02
+export const SEND_QUALITY_DEGRADED_ROUND_TRIP_MS = 400
+export const SEND_QUALITY_HEALTHY_ROUND_TRIP_MS = 250
+export const SEND_QUALITY_DEGRADE_SAMPLE_COUNT = 2
+export const SEND_QUALITY_RECOVER_SAMPLE_COUNT = 5
+export const SEND_BITRATE_RETRY_DELAY_MS = 30_000
+export const SEND_AUDIO_ENCODING = {
+  normal: { maxBitrate: 48_000 },
+  weak: { maxBitrate: 24_000 },
+}
+// The normal level matches what WebRTC allows 720p by default, so leaving the
+// weak level gives the camera its full quality back.
+export const SEND_VIDEO_ENCODING = {
+  normal: { maxBitrate: 2_500_000, maxFramerate: 30, scaleResolutionDownBy: 1 },
+  weak: { maxBitrate: 300_000, maxFramerate: 15, scaleResolutionDownBy: 2 },
+}
 export const CALL_SETUP_CANCELLED_ERROR = 'Call setup was cancelled'
 export const RECONNECT_RECOVERY_TIMEOUT_MS = (() => {
   const configured = Number(process.env.EXPO_PUBLIC_CALL_RECONNECT_GRACE_MS)
