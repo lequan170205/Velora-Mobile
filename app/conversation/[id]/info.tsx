@@ -18,6 +18,12 @@ import { useCloseSheetOnBack } from '../../../src/hooks/useCloseSheetOnBack'
 import { useFriends } from '../../../src/hooks/useFriends'
 import { useThemeColors } from '../../../src/hooks/useThemeColors'
 import { getGroupLeaveWarning } from '../../../src/lib/call/callPolicies'
+import {
+  getGroupErrorMessage,
+  groupFullMessage,
+  isGroupFull,
+  MAX_GROUP_MEMBERS,
+} from '../../../src/lib/conversation/groupMemberLimit'
 import { useCall } from '../../../src/providers/CallProvider'
 import { useAuthStore } from '../../../src/stores/authStore'
 import { useCallStore } from '../../../src/stores/callStore'
@@ -151,11 +157,11 @@ export default function GroupInfoScreen() {
       await conversationApi.addMember(conversationId, { userId })
       await refreshConversation()
     },
-    onError: (error) =>
-      Alert.alert(
-        'Unable to add member',
-        error instanceof Error ? error.message : 'Please try again.',
-      ),
+    onError: (error) => {
+      Alert.alert('Unable to add member', getGroupErrorMessage(error))
+      // A refusal such as "group is full" means our member list is stale.
+      void refreshConversation().catch(() => undefined)
+    },
   })
 
   const removeMember = useMutation({
@@ -636,7 +642,23 @@ export default function GroupInfoScreen() {
             <AppText className="font-sans text-xs2 text-text-muted">{memberCount}</AppText>
           </View>
 
-          {canAddMembers ? (
+          {canAddMembers && isGroupFull(memberCount) ? (
+            <View
+              className="flex-row items-center px-5 py-3.5"
+              accessible
+              accessibilityLabel={`Group is full. ${groupFullMessage}`}
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-input">
+                <MaterialIcons name="group-off" size={20} color={colors.text.tertiary} />
+              </View>
+              <View className="ml-3 flex-1">
+                <AppText className="font-medium text-text-secondary">Group is full</AppText>
+                <AppText className="font-sans mt-0.5 text-xs2 text-text-muted">
+                  {`Up to ${MAX_GROUP_MEMBERS} members. Remove someone to add another.`}
+                </AppText>
+              </View>
+            </View>
+          ) : canAddMembers ? (
             <SafeTouchableOpacity
               className="flex-row items-center px-5 py-3.5"
               onPress={() => setShowAddMembers((value) => !value)}
@@ -656,7 +678,7 @@ export default function GroupInfoScreen() {
             </SafeTouchableOpacity>
           ) : null}
 
-          {showAddMembers && canAddMembers ? (
+          {showAddMembers && canAddMembers && !isGroupFull(memberCount) ? (
             <View className="border-y border-border-light bg-surface-card px-5 py-2">
               {addCandidates.length === 0 ? (
                 <AppText className="font-sans py-4 text-sm2 text-text-secondary">

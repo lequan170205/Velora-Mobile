@@ -21,6 +21,11 @@ import { SafeTouchableOpacity } from '../../src/components/common/SafeTouchableO
 import { queryKeys } from '../../src/constants/queryKeys'
 import { useFriends } from '../../src/hooks/useFriends'
 import { useThemeColors } from '../../src/hooks/useThemeColors'
+import {
+  getGroupErrorMessage,
+  groupFullMessage,
+  MAX_GROUP_INVITEES,
+} from '../../src/lib/conversation/groupMemberLimit'
 import { normalizeSearchText } from '../../src/lib/searchText'
 
 import type { Conversation } from '../../src/types/conversation.types'
@@ -104,18 +109,19 @@ export default function NewGroupScreen() {
       router.replace({ pathname: '/conversation/[id]', params: { id: conversation.id } })
     },
     onError: (error) => {
-      Alert.alert(
-        'Unable to create group',
-        error instanceof Error ? error.message : 'Please try again.',
-      )
+      Alert.alert('Unable to create group', getGroupErrorMessage(error))
     },
   })
 
   const toggleFriend = (userId: string) => {
+    if (!selectedIds.has(userId) && selectedIds.size >= MAX_GROUP_INVITEES) {
+      Alert.alert('Group is full', `${groupFullMessage} That includes you.`)
+      return
+    }
     setSelectedIds((current) => {
       const next = new Set(current)
       if (next.has(userId)) next.delete(userId)
-      else next.add(userId)
+      else if (next.size < MAX_GROUP_INVITEES) next.add(userId)
       return next
     })
   }
@@ -181,7 +187,9 @@ export default function NewGroupScreen() {
             Members
           </AppText>
           <AppText className="font-sans text-xs2 text-text-muted">
-            {selectedIds.size} selected
+            {selectedIds.size >= MAX_GROUP_INVITEES
+              ? `${selectedIds.size} selected · limit reached`
+              : `${selectedIds.size} selected`}
           </AppText>
         </View>
         <View className="mt-3">
