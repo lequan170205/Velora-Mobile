@@ -41,6 +41,7 @@ import {
   isCallSetupCancelledError,
   isTerminalRemoteMediaError,
   toAudioRouteTelemetry,
+  toAudioSessionRestoreCode,
   toNativeIncomingCallPayload,
 } from '../lib/call/callPolicies'
 import {
@@ -86,6 +87,7 @@ import {
   veloraSystemCalls,
   type AudioSessionActivatedEvent,
   type AudioSessionConfiguredEvent,
+  type AudioSessionRestoredEvent,
   type NativeCallPayload,
 } from '../lib/systemCalls/veloraSystemCalls'
 import { useAuthStore } from '../stores/authStore'
@@ -2955,6 +2957,24 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
               : undefined,
           }),
         )
+      },
+    )
+
+    return () => {
+      subscription.remove()
+    }
+  }, [])
+
+  useEffect(() => {
+    const subscription = veloraSystemCalls.addAudioSessionRestoredListener(
+      (event: AudioSessionRestoredEvent) => {
+        debugCall('[Call] Native audio session restored', JSON.stringify(event))
+        const audioRoute = toAudioRouteTelemetry({ configured: true, ...event })
+        telemetrySessionRef.current?.record('audio_session_restored', {
+          outcome: event.errorCode ? 'failed' : 'succeeded',
+          errorCode: toAudioSessionRestoreCode(event),
+          ...(audioRoute ? { details: { audioRoute } } : {}),
+        })
       },
     )
 

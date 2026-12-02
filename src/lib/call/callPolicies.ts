@@ -71,6 +71,20 @@ const toAudioRouteType = (value: string): CallTelemetryAudioRoute['outputRouteTy
   return routeTypes[value] ?? 'other'
 }
 
+/**
+ * Telemetry only accepts a short free-text code, so the session that took over the call
+ * (for example "from_Playback_MoviePlayback" for a video player) travels in errorCode.
+ */
+export const toAudioSessionRestoreCode = (event: {
+  fromCategory: string
+  fromMode: string
+  errorCode?: string
+}): string => {
+  const clean = (value: string) => value.replace(/[^A-Za-z0-9]/g, '').slice(0, 24) || 'unknown'
+  const code = `from_${clean(event.fromCategory)}_${clean(event.fromMode)}`
+  return (event.errorCode ? `${code}_${clean(event.errorCode)}` : code).slice(0, 80)
+}
+
 export const toAudioRouteTelemetry = (
   configuration: AudioSessionConfiguration | undefined,
 ): CallTelemetryAudioRoute | null => {

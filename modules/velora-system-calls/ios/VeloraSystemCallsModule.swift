@@ -11,6 +11,7 @@ private let callActionEvent = "onCallAction"
 private let voipTokenEvent = "onVoipTokenUpdated"
 private let audioSessionActivatedEvent = "onAudioSessionActivated"
 private let audioSessionConfiguredEvent = "onAudioSessionConfigured"
+private let audioSessionRestoredEvent = "onAudioSessionRestored"
 private let authenticatedUserIdStorageKey = "velora.calls.authenticatedUserId"
 // `pendingActionStorageKey` is retained only to migrate actions written by
 // older builds. New builds journal multiple actions so a terminal update can
@@ -125,7 +126,13 @@ private struct CallOperationTiming {
 public class VeloraSystemCallsModule: Module {
   public func definition() -> ModuleDefinition {
     Name("VeloraSystemCalls")
-    Events(callActionEvent, voipTokenEvent, audioSessionActivatedEvent, audioSessionConfiguredEvent)
+    Events(
+      callActionEvent,
+      voipTokenEvent,
+      audioSessionActivatedEvent,
+      audioSessionConfiguredEvent,
+      audioSessionRestoredEvent
+    )
 
     OnCreate {
       let callCenter = VeloraSystemCallCenter.shared
@@ -347,6 +354,14 @@ private final class VeloraSystemCallCenter: NSObject, PKPushRegistryDelegate, CX
   private var nativeAudioSessionActivationSequence = 0
   private var nativeAudioSessionCallUuid: UUID?
   private var speakerOverrideEnabled = false
+  // Other audio users in the app (expo-video sets .playback/.moviePlayback whenever a
+  // player view mounts or changes state, expo-av sets .soloAmbient for the ringback
+  // tone) silently take over the shared session mid-call. That turns off the iPhone's
+  // echo canceller, which WebRTC relies on, so the call session is watched and put back.
+  private var audioSessionGuardObserver: NSObjectProtocol?
+  private var audioSessionGuardTimer: Timer?
+  private var audioSessionRestoreCount = 0
+  private static let maxAudioSessionRestoresPerActivation = 60
   private var reportingIncomingCallIds = Set<String>()
   private var reportedIncomingCallIds = Set<String>()
   private var queuedIncomingCallReportCompletionsById: [String: [([String: Any]) -> Void]] = [:]
@@ -3752,9 +3767,118 @@ private final class VeloraSystemCallCenter: NSObject, PKPushRegistryDelegate, CX
     rtcAudioSession.isAudioEnabled = true
     isAudioSessionConfigured = true
     emitAudioSessionConfigured(audioSession, routeErrorCode: routeErrorCode)
+    startAudioSessionGuard()
+  }
+
+  private func startAudioSessionGuard() {
+    audioSessionRestoreCount = 0
+    if audioSessionGuardObserver == nil {
+      audioSessionGuardObserver = NotificationCenter.default.addObserver(
+        forName: AVAudioSession.routeChangeNotification,
+        object: nil,
+        queue: .main
+      ) { [weak self] _ in
+        self?.enforceCallAudioSession(trigger: "route_change")
+      }
+    }
+    if audioSessionGuardTimer == nil {
+      // Mode changes do not always post a route change, so also check on a slow timer.
+      let timer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
+        self?.enforceCallAudioSession(trigger: "poll")
+      }
+      RunLoop.main.add(timer, forMode: .common)
+      audioSessionGuardTimer = timer
+    }
+  }
+
+  private func stopAudioSessionGuard() {
+    if let observer = audioSessionGuardObserver {
+      NotificationCenter.default.removeObserver(observer)
+      audioSessionGuardObserver = nil
+    }
+    audioSessionGuardTimer?.invalidate()
+    audioSessionGuardTimer = nil
+  }
+
+  private static func shortAudioName(_ rawValue: String) -> String {
+    rawValue
+      .replacingOccurrences(of: "AVAudioSessionCategory", with: "")
+      .replacingOccurrences(of: "AVAudioSessionMode", with: "")
+  }
+
+  private func enforceCallAudioSession(trigger: String) {
+    guard isAudioSessionConfigured, isNativeAudioSessionActivated else {
+      return
+    }
+
+    let audioSession = AVAudioSession.sharedInstance()
+    let fromCategory = audioSession.category
+    let fromMode = audioSession.mode
+    // Only a changed category/mode is repaired. A route change alone may be the user
+    // picking the earpiece from the system call screen, which must not be fought.
+    guard fromCategory != .playAndRecord || fromMode != .voiceChat else {
+      return
+    }
+
+    let callId = nativeAudioSessionCallUuid.flatMap { callIdsByUuid[$0] }
+    guard audioSessionRestoreCount < Self.maxAudioSessionRestoresPerActivation else {
+      return
+    }
+    audioSessionRestoreCount += 1
+
+    let rtcAudioSession = RTCAudioSession.sharedInstance()
+    rtcAudioSession.lockForConfiguration()
+    var errorCode: String?
+    let configuration = RTCAudioSessionConfiguration.webRTC()
+    configuration.category = AVAudioSession.Category.playAndRecord.rawValue
+    configuration.mode = AVAudioSession.Mode.voiceChat.rawValue
+    configuration.categoryOptions = [.allowBluetooth, .allowBluetoothA2DP]
+    do {
+      _ = try rtcAudioSession.setConfiguration(configuration)
+    } catch {
+      errorCode = "audio_session_restore_failed"
+    }
+    // A category change drops the speaker override, so put the user's choice back.
+    if errorCode == nil, speakerOverrideEnabled {
+      do {
+        try audioSession.overrideOutputAudioPort(.speaker)
+      } catch {
+        errorCode = "audio_route_override_failed"
+      }
+    }
+    rtcAudioSession.unlockForConfiguration()
+
+    logOperationalNotice(
+      layer: "callkit",
+      event: "audio_session_restored",
+      callId: callId,
+      callUuid: nativeAudioSessionCallUuid,
+      success: errorCode == nil,
+      errorCode: errorCode
+    )
+
+    var payload: [String: Any] = [
+      "trigger": trigger,
+      "fromCategory": Self.shortAudioName(fromCategory.rawValue),
+      "fromMode": Self.shortAudioName(fromMode.rawValue),
+      "restoreCount": audioSessionRestoreCount,
+      "category": audioSession.category.rawValue,
+      "mode": audioSession.mode.rawValue,
+      "outputRouteTypes": audioSession.currentRoute.outputs.map(\.portType.rawValue),
+      "inputRouteTypes": audioSession.currentRoute.inputs.map(\.portType.rawValue),
+      "forcedSpeaker": speakerOverrideEnabled,
+    ]
+    if let callId {
+      payload["callId"] = callId
+    }
+    if let errorCode {
+      payload["errorCode"] = errorCode
+    }
+    eventSink?(audioSessionRestoredEvent, payload)
   }
 
   private func resetAudioConfigurationState() {
+    stopAudioSessionGuard()
     isAudioSessionConfigured = false
     audioSessionConfigurationErrorCode = nil
     lastAudioSessionConfiguration = nil

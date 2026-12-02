@@ -70,6 +70,21 @@ export type AudioSessionConfiguredEvent = {
   routeErrorCode?: string
 }
 
+/** Sent when another audio user (a video player, the ringback tone) took over the call's audio session and it was put back. */
+export type AudioSessionRestoredEvent = {
+  trigger: 'route_change' | 'poll'
+  fromCategory: string
+  fromMode: string
+  restoreCount: number
+  category: string
+  mode: string
+  outputRouteTypes: string[]
+  inputRouteTypes: string[]
+  forcedSpeaker: boolean
+  callId?: string
+  errorCode?: string
+}
+
 export type AudioSessionConfigurationState = {
   configured: boolean
   category?: string
@@ -395,6 +410,16 @@ export const veloraSystemCalls = {
 
     return nativeModule.addListener('onAudioSessionConfigured', (event) => {
       listener(event as AudioSessionConfiguredEvent)
+    })
+  },
+
+  addAudioSessionRestoredListener(listener: (event: AudioSessionRestoredEvent) => void) {
+    if (!nativeModule?.addListener || Platform.OS !== 'ios') {
+      return { remove: () => undefined }
+    }
+
+    return nativeModule.addListener('onAudioSessionRestored', (event) => {
+      listener(event as AudioSessionRestoredEvent)
     })
   },
 }
