@@ -120,7 +120,7 @@ test('reels rebuilt from chat metadata recover playback from the authoritative r
   assert.match(reelFeedItem, /\(isActive && needsPlaybackRecovery\)/)
   assert.match(
     reelFeedItem,
-    /reelDetail && !isReelPlayable\(nextReel\) && isReelPlayable\(reelDetail\)/,
+    /reelDetail &&\s*isReelPlayable\(reelDetail\) &&\s*\(!isReelPlayable\(nextReel\) \|\| replacementStreamUrl\)/,
   )
 })
 

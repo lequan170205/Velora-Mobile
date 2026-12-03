@@ -72,6 +72,7 @@ import {
   getReelTouchZone,
   REEL_SPEED_BOOST_RATE,
 } from '../../lib/reelSpeedBoost'
+import { getReplacementStreamUrl } from '../../lib/reelStreamUrl'
 import { getActiveSubtitleText } from '../../lib/reelSubtitles'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -504,6 +505,10 @@ const ReelFeedItemComponent = function ReelFeedItem({
   })
   const deleteReel = useDeleteReel()
   const reprocessReel = useReprocessReel()
+  const replacementStreamUrl =
+    reelDetail && isReelPlayable(reel) && isReelPlayable(reelDetail)
+      ? getReplacementStreamUrl(reel.streamUrl, reelDetail.streamUrl)
+      : null
   const displayReel = useMemo<ReelWithLocalThumbnail>(() => {
     const sourceReel = reel as ReelWithLocalThumbnail
     const nextReel: ReelWithLocalThumbnail = processingStatus
@@ -513,7 +518,11 @@ const ReelFeedItemComponent = function ReelFeedItem({
     nextReel.commentCount =
       authoritativeCommentCount ?? commentCount(sourceReel.commentCount, reelDetail?.commentCount)
 
-    if (reelDetail && !isReelPlayable(nextReel) && isReelPlayable(reelDetail)) {
+    if (
+      reelDetail &&
+      isReelPlayable(reelDetail) &&
+      (!isReelPlayable(nextReel) || replacementStreamUrl)
+    ) {
       nextReel.status = reelDetail.status
       if (reelDetail.mediaStatus) {
         nextReel.mediaStatus = reelDetail.mediaStatus
@@ -609,7 +618,7 @@ const ReelFeedItemComponent = function ReelFeedItem({
     }
 
     return nextReel
-  }, [authoritativeCommentCount, processingStatus, reel, reelDetail])
+  }, [authoritativeCommentCount, processingStatus, reel, reelDetail, replacementStreamUrl])
   const canAskBot = canAskBotAboutReel(displayReel)
   // Fetched only once the comments are open: the first request for a reel runs a model on the server.
   const reelAskQuestions = useQuery({
@@ -649,7 +658,7 @@ const ReelFeedItemComponent = function ReelFeedItem({
   const [isUsingLocalPlaybackFallback, setIsUsingLocalPlaybackFallback] = useState(false)
   const activePlaybackUriRef = useRef<string | null>(null)
 
-  const playbackIdentity = `${offlineVideoSource.authSessionKey}:${displayReel.id}`
+  const playbackIdentity = `${offlineVideoSource.authSessionKey}:${displayReel.id}:${replacementStreamUrl ?? ''}`
   if (playbackIdentityRef.current !== playbackIdentity) {
     playbackIdentityRef.current = playbackIdentity
     activePlaybackUriRef.current = null
